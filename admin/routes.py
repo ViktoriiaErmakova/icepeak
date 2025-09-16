@@ -50,22 +50,25 @@ def create_event_type():
     Create new event type
     ---
     parameters:
-      - name: name
-        in: formData
-        type: string
+      - name: body
+        in: body
         required: true
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
     responses:
       201:
         description: Event type created successfully
       400:
         description: Invalid input data
     """
-    data = request.get_json() or request.form
+    data = request.get_json()
     
-    if not data.get('name'):
+    if not data or not data.get('name'):
         return jsonify({'error': 'Name is required'}), 400
     
-    # Check if event type already exists
     if EventType.query.filter_by(name=data['name']).first():
         return jsonify({'error': 'Event type with this name already exists'}), 400
     
@@ -73,7 +76,6 @@ def create_event_type():
         event_type = EventType(name=data['name'])
         db.session.add(event_type)
         db.session.commit()
-        
         return jsonify({
             'message': 'Event type created successfully',
             'event_type': {
@@ -81,10 +83,10 @@ def create_event_type():
                 'name': event_type.name
             }
         }), 201
-        
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
+
 
 @admin_bp.route("/event-types/<int:type_id>", methods=["PUT"])
 def update_event_type(type_id):
@@ -107,7 +109,7 @@ def update_event_type(type_id):
         description: Event type not found
     """
     event_type = EventType.query.get_or_404(type_id)
-    data = request.get_json() or request.form
+    data = request.get_json()
     
     if not data.get('name'):
         return jsonify({'error': 'Name is required'}), 400
@@ -224,7 +226,7 @@ def create_user_status():
       400:
         description: Invalid input data
     """
-    data = request.get_json() or request.form
+    data = request.get_json()
     
     if not data.get('name'):
         return jsonify({'error': 'Name is required'}), 400
@@ -271,7 +273,7 @@ def update_user_status(status_id):
         description: User status not found
     """
     user_status = UserStatus.query.get_or_404(status_id)
-    data = request.get_json() or request.form
+    data = request.get_json()
     
     if not data.get('name'):
         return jsonify({'error': 'Name is required'}), 400
@@ -378,22 +380,26 @@ def create_role():
     Create new role
     ---
     parameters:
-      - name: name
-        in: formData
-        type: string
+      - name: body
+        in: body
         required: true
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
     responses:
       201:
         description: Role created successfully
       400:
         description: Invalid input data
     """
-    data = request.get_json() or request.form
+    data = request.get_json()
     
-    if not data.get('name'):
+    if not data or not data.get('name'):
         return jsonify({'error': 'Name is required'}), 400
     
-    # Check if role already exists
+    # Проверка на существование роли
     if Role.query.filter_by(name=data['name']).first():
         return jsonify({'error': 'Role with this name already exists'}), 400
     
@@ -409,10 +415,10 @@ def create_role():
                 'name': role.name
             }
         }), 201
-        
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
+    
 
 @admin_bp.route("/roles/<int:role_id>", methods=["PUT"])
 def update_role(role_id):

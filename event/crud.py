@@ -121,7 +121,7 @@ def create_event():
       400:
         description: Invalid input data
     """
-    data = request.get_json() or request.form
+    data = request.get_json()
     
     if not data.get('name') or not data.get('event_time'):
         return jsonify({'error': 'Name and event_time are required'}), 400
@@ -193,7 +193,7 @@ def update_event(event_id):
         description: Event not found
     """
     event = Event.query.get_or_404(event_id)
-    data = request.get_json() or request.form
+    data = request.get_json()
     
     try:
         if 'name' in data:
@@ -276,7 +276,7 @@ def add_event_topic(event_id):
         description: Invalid input data
     """
     event = Event.query.get_or_404(event_id)
-    data = request.get_json() or request.form
+    data = request.get_json()
     
     if not data.get('topic_id'):
         return jsonify({'error': 'Topic ID is required'}), 400
@@ -367,7 +367,7 @@ def add_event_point(event_id):
         description: Invalid input data
     """
     event = Event.query.get_or_404(event_id)
-    data = request.get_json() or request.form
+    data = request.get_json()
     
     if not data.get('name'):
         return jsonify({'error': 'Point name is required'}), 400
