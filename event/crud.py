@@ -99,26 +99,29 @@ def create_event():
     summary: Create new event
     description: Create a new event with the provided details
     parameters:
-      - name: name
-        in: formData
-        type: string
+      - in: body
+        name: body
         required: true
-        description: Event name
-      - name: event_time
-        in: formData
-        type: string
-        required: true
-        description: ISO format datetime string
-      - name: type_id
-        in: formData
-        type: integer
-        required: false
-        description: Event type ID
-      - name: topics
-        in: formData
-        type: array
-        required: false
-        description: Array of topic IDs
+        schema:
+          type: object
+          required:
+            - name
+            - event_time
+          properties:
+            name:
+              type: string
+              description: Event name
+            event_time:
+              type: string
+              description: ISO format datetime string (e.g. 2025-09-16T18:00:00Z)
+            type_id:
+              type: integer
+              description: Event type ID
+            topics:
+              type: array
+              items:
+                type: integer
+              description: List of topic IDs
     responses:
       201:
         description: Event created successfully
@@ -129,6 +132,15 @@ def create_event():
               type: string
             event:
               type: object
+              properties:
+                id:
+                  type: integer
+                name:
+                  type: string
+                event_time:
+                  type: string
+                type_id:
+                  type: integer
       400:
         description: Invalid input data
         schema:
@@ -137,55 +149,52 @@ def create_event():
             error:
               type: string
     """
-    return _create_event_impl()
+    data = request.get_json()
 
+    if not data or not data.get("name") or not data.get("event_time"):
+        return jsonify({"error": "Name and event_time are required"}), 400
 
-def _create_event_impl():
-    if request.is_json:
-        data = request.get_json()
-    else:
-        data = request.form.to_dict()
-    
-    if not data or not data.get('name') or not data.get('event_time'):
-        return jsonify({'error': 'Name and event_time are required'}), 400
-    
     try:
         # Parse datetime
-        event_time = datetime.fromisoformat(data['event_time'].replace('Z', '+00:00'))
-        
+        event_time = datetime.fromisoformat(data["event_time"].replace("Z", "+00:00"))
+
         event = Event(
-            name=data['name'],
+            name=data["name"],
             event_time=event_time,
-            type_id=data.get('type_id')
+            type_id=data.get("type_id"),
         )
-        
+
         db.session.add(event)
         db.session.flush()  # Get the event ID
-        
+
         # Add topics if provided
-        if 'topics' in data and isinstance(data['topics'], list):
-            for topic_id in data['topics']:
+        topics = data.get("topics", [])
+        if isinstance(topics, list):
+            for topic_id in topics:
                 if Topic.query.get(topic_id):
                     event_topic = EventTopic(event_id=event.id, topic_id=topic_id)
                     db.session.add(event_topic)
-        
+
         db.session.commit()
-        
-        return jsonify({
-            'message': 'Event created successfully',
-            'event': {
-                'id': event.id,
-                'name': event.name,
-                'event_time': event.event_time.isoformat(),
-                'type_id': event.type_id
+
+        return jsonify(
+            {
+                "message": "Event created successfully",
+                "event": {
+                    "id": event.id,
+                    "name": event.name,
+                    "event_time": event.event_time.isoformat(),
+                    "type_id": event.type_id,
+                },
             }
-        }), 201
-        
+        ), 201
+
     except ValueError as e:
-        return jsonify({'error': f'Invalid datetime format: {str(e)}'}), 400
+        return jsonify({"error": f"Invalid datetime format: {str(e)}"}), 400
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)}), 500
+        return jsonify({"error": str(e)}), 500
+
 
 @event_crud_bp.route("/<int:event_id>", methods=["PUT"])
 def update_event(event_id):
