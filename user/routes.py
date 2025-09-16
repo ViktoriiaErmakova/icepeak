@@ -102,7 +102,10 @@ def create_user():
       400:
         description: Invalid input data
     """
-    data = request.get_json() or request.form
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
     # Validate required fields
     if not data.get('login') or not data.get('password'):
@@ -176,7 +179,10 @@ def update_user(user_id):
         description: User not found
     """
     user = User.query.get_or_404(user_id)
-    data = request.get_json() or request.form
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
     try:
         if 'login' in data:
@@ -291,7 +297,10 @@ def assign_role(user_id):
         description: Invalid input data
     """
     user = User.query.get_or_404(user_id)
-    data = request.get_json() or request.form
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
     if not data.get('role_id'):
         return jsonify({'error': 'Role ID is required'}), 400

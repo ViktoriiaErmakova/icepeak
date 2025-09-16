@@ -16,6 +16,10 @@ class User(db.Model):
     status = db.Column(db.Integer, db.ForeignKey("user_status.id"))
     dialog_id = db.Column(db.String(100))
     name = db.Column(db.String(100))
+    
+    # Relationships
+    user_status = db.relationship("UserStatus", backref="users")
+    roles = db.relationship("Role", secondary="user_roles", backref="users")
 
 
 class Role(db.Model):
@@ -48,6 +52,9 @@ class Event(db.Model):
     name = db.Column(db.String(200), nullable=False)
     event_time = db.Column(db.DateTime, nullable=False)
     type_id = db.Column(db.Integer, db.ForeignKey("event_type.id"))
+    
+    # Relationship
+    event_type = db.relationship("EventType", backref="events")
 
 
 class Topic(db.Model):
@@ -56,6 +63,9 @@ class Topic(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     topic = db.Column(db.String(200), nullable=False)
     parent_id = db.Column(db.Integer, db.ForeignKey("topic.id"), nullable=True)
+    
+    # Self-referential relationship
+    parent = db.relationship("Topic", remote_side=[id], backref="children")
 
 
 class EventTopic(db.Model):
@@ -88,6 +98,11 @@ class Participant(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"))
     event_id = db.Column(db.Integer, db.ForeignKey("event.id"))
     status_id = db.Column(db.Integer, db.ForeignKey("participant_status.id"))
+    
+    # Relationships
+    user = db.relationship("User", backref="participations")
+    event = db.relationship("Event", backref="participants")
+    status = db.relationship("ParticipantStatus", backref="participants")
 
 
 class ParticipantMatch(db.Model):

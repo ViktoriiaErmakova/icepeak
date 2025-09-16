@@ -96,11 +96,14 @@ def create_event():
     """
     Create new event
     ---
+    summary: Create new event
+    description: Create a new event with the provided details
     parameters:
       - name: name
         in: formData
         type: string
         required: true
+        description: Event name
       - name: event_time
         in: formData
         type: string
@@ -110,6 +113,7 @@ def create_event():
         in: formData
         type: integer
         required: false
+        description: Event type ID
       - name: topics
         in: formData
         type: array
@@ -118,12 +122,31 @@ def create_event():
     responses:
       201:
         description: Event created successfully
+        schema:
+          type: object
+          properties:
+            message:
+              type: string
+            event:
+              type: object
       400:
         description: Invalid input data
+        schema:
+          type: object
+          properties:
+            error:
+              type: string
     """
-    data = request.get_json()
+    return _create_event_impl()
+
+
+def _create_event_impl():
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
-    if not data.get('name') or not data.get('event_time'):
+    if not data or not data.get('name') or not data.get('event_time'):
         return jsonify({'error': 'Name and event_time are required'}), 400
     
     try:
@@ -193,7 +216,10 @@ def update_event(event_id):
         description: Event not found
     """
     event = Event.query.get_or_404(event_id)
-    data = request.get_json()
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
     try:
         if 'name' in data:
@@ -276,26 +302,34 @@ def add_event_topic(event_id):
         description: Invalid input data
     """
     event = Event.query.get_or_404(event_id)
-    data = request.get_json()
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
-    if not data.get('topic_id'):
+    if not data or not data.get('topic_id'):
         return jsonify({'error': 'Topic ID is required'}), 400
     
-    topic = Topic.query.get(data['topic_id'])
+    try:
+        topic_id = int(data['topic_id'])
+    except (ValueError, TypeError):
+        return jsonify({'error': 'Topic ID must be a valid integer'}), 400
+    
+    topic = Topic.query.get(topic_id)
     if not topic:
         return jsonify({'error': 'Topic not found'}), 404
     
     # Check if topic is already assigned
     existing = EventTopic.query.filter_by(
-        event_id=event_id, 
-        topic_id=data['topic_id']
+        event_id=event_id,
+        topic_id=topic_id
     ).first()
     
     if existing:
         return jsonify({'error': 'Topic already assigned to event'}), 400
     
     try:
-        event_topic = EventTopic(event_id=event_id, topic_id=data['topic_id'])
+        event_topic = EventTopic(event_id=event_id, topic_id=topic_id)
         db.session.add(event_topic)
         db.session.commit()
         
@@ -367,9 +401,12 @@ def add_event_point(event_id):
         description: Invalid input data
     """
     event = Event.query.get_or_404(event_id)
-    data = request.get_json()
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
-    if not data.get('name'):
+    if not data or not data.get('name'):
         return jsonify({'error': 'Point name is required'}), 400
     
     try:

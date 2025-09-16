@@ -30,8 +30,8 @@ def main():
     
     print("📦 Activating virtual environment...")
     print("🌐 Starting Flask development server...")
-    print("📍 API will be available at: http://127.0.0.1:5000")
-    print("📚 Swagger documentation: http://127.0.0.1:5000/apidocs/")
+    print("📍 API will be available at: http://127.0.0.1:5002")
+    print("📚 Swagger documentation: http://127.0.0.1:5002/apidocs/")
     print("⏹️  Press Ctrl+C to stop the server")
     print("-" * 50)
     
