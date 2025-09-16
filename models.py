@@ -1,4 +1,5 @@
 from extensions import db
+from sqlalchemy.dialects.postgresql import JSON, ARRAY
 
 class UserStatus(db.Model):
     __tablename__ = "user_status"
@@ -120,3 +121,34 @@ class ParticipantData(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     participant_id = db.Column(db.Integer, db.ForeignKey("participant.id"))
     chat_data_json = db.Column(db.Text)
+
+class ParticipantQuestion(db.Model):
+    __tablename__ = "participant_question"
+
+    id = db.Column(db.Integer, primary_key=True)
+    participant_id = db.Column(db.Integer, db.ForeignKey("participant.id"), nullable=False)
+    chat_with_participant = db.Column(JSON, nullable=True)
+    array_of_topics = db.Column(ARRAY(db.String), nullable=True)
+
+    participant = db.relationship("Participant", backref="questions")
+
+
+class ParticipantSocialNetwork(db.Model):
+    __tablename__ = "participant_social_network"
+
+    id = db.Column(db.Integer, primary_key=True)
+    participant_id = db.Column(db.Integer, db.ForeignKey("participant.id"), nullable=False)
+    data = db.Column(db.Text, nullable=True)  # XML хранить как TEXT
+
+    participant = db.relationship("Participant", backref="social_networks")
+
+
+class EventMapOfInterests(db.Model):
+    __tablename__ = "event_map_of_interests"
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey("event.id"), nullable=False)
+    revision = db.Column(db.Integer, nullable=False, default=1)
+    map_of_interest = db.Column(JSON, nullable=True)
+
+    event = db.relationship("Event", backref="maps_of_interest")
