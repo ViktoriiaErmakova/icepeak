@@ -7,7 +7,7 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 @auth_bp.route("/login", methods=["POST"])
 def login():
     """
-    Авторизация пользователя
+    User authentication
     ---
     parameters:
       - name: login
@@ -20,9 +20,9 @@ def login():
         required: true
     responses:
       200:
-        description: Успешный логин
+        description: Successful login
       401:
-        description: Неверные учетные данные
+        description: Invalid credentials
     """
     data = request.get_json() or request.form
     login = data.get("login")
@@ -52,7 +52,7 @@ def login():
 @auth_bp.route("/register", methods=["POST"])
 def register():
     """
-    Регистрация пользователя
+    User registration
     ---
     parameters:
       - name: login
@@ -69,9 +69,9 @@ def register():
         required: false
     responses:
       201:
-        description: Пользователь зарегистрирован
+        description: User registered successfully
       400:
-        description: Ошибка валидации
+        description: Validation error
     """
     data = request.get_json() or request.form
     login = data.get("login")

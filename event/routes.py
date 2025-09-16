@@ -7,11 +7,11 @@ event_bp = Blueprint("event", __name__, url_prefix="/event")
 @event_bp.route("/", methods=["GET"])
 def get_events():
     """
-    Получить список событий (legacy endpoint)
+    Get list of events (legacy endpoint)
     ---
     responses:
       200:
-        description: Список событий
+        description: List of events
     """
     events = Event.query.limit(10).all()
     return jsonify([{
@@ -23,16 +23,19 @@ def get_events():
 @event_bp.route("/", methods=["POST"])
 def create_event():
     """
-    Создать событие (legacy endpoint)
+    Create event (legacy endpoint)
     ---
     parameters:
       - name: title
         in: formData
         type: string
         required: true
+        description: Event title
     responses:
       201:
-        description: Событие создано
+        description: Event created
+      400:
+        description: Validation error
     """
     title = request.form.get("title")
     if not title:

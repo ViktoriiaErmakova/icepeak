@@ -109,7 +109,10 @@ def create_topic():
       400:
         description: Invalid input data
     """
-    data = request.get_json() or request.form
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
     if not data.get('topic'):
         return jsonify({'error': 'Topic name is required'}), 400
@@ -167,7 +170,10 @@ def update_topic(topic_id):
         description: Topic not found
     """
     topic = Topic.query.get_or_404(topic_id)
-    data = request.get_json() or request.form
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
     try:
         if 'topic' in data:

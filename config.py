@@ -14,3 +14,10 @@ class Config:
         "title": "IT Connect API",
         "uiversion": 3
     }
+    
+    # Allow form data in addition to JSON
+    JSONIFY_PRETTYPRINT_REGULAR = True
+    JSON_SORT_KEYS = False
+    
+    # Allow form data processing
+    WTF_CSRF_ENABLED = False

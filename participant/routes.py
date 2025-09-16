@@ -144,25 +144,34 @@ def create_participant():
       400:
         description: Invalid input data
     """
-    data = request.get_json() or request.form
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
     if not data.get('user_id') or not data.get('event_id'):
         return jsonify({'error': 'User ID and Event ID are required'}), 400
     
+    try:
+        user_id = int(data['user_id'])
+        event_id = int(data['event_id'])
+    except (ValueError, TypeError):
+        return jsonify({'error': 'User ID and Event ID must be valid integers'}), 400
+    
     # Validate user exists
-    user = User.query.get(data['user_id'])
+    user = User.query.get(user_id)
     if not user:
         return jsonify({'error': 'User not found'}), 404
     
     # Validate event exists
-    event = Event.query.get(data['event_id'])
+    event = Event.query.get(event_id)
     if not event:
         return jsonify({'error': 'Event not found'}), 404
     
     # Check if user is already participating in this event
     existing = Participant.query.filter_by(
-        user_id=data['user_id'],
-        event_id=data['event_id']
+        user_id=user_id,
+        event_id=event_id
     ).first()
     
     if existing:
@@ -170,9 +179,9 @@ def create_participant():
     
     try:
         participant = Participant(
-            user_id=data['user_id'],
-            event_id=data['event_id'],
-            status_id=data.get('status_id')
+            user_id=user_id,
+            event_id=event_id,
+            status_id=int(data.get('status_id')) if data.get('status_id') else None
         )
         
         db.session.add(participant)
@@ -213,7 +222,10 @@ def update_participant(participant_id):
         description: Participant not found
     """
     participant = Participant.query.get_or_404(participant_id)
-    data = request.get_json() or request.form
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
     try:
         if 'status_id' in data:
@@ -291,7 +303,10 @@ def update_participant_data(participant_id):
         description: Participant not found
     """
     participant = Participant.query.get_or_404(participant_id)
-    data = request.get_json() or request.form
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
     if not data.get('chat_data_json'):
         return jsonify({'error': 'Chat data is required'}), 400
@@ -348,7 +363,10 @@ def create_participant_match(participant_id):
         description: Invalid input data
     """
     participant1 = Participant.query.get_or_404(participant_id)
-    data = request.get_json() or request.form
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
     if not data.get('participant2_id'):
         return jsonify({'error': 'Participant2 ID is required'}), 400

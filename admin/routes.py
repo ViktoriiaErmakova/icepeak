@@ -64,7 +64,10 @@ def create_event_type():
       400:
         description: Invalid input data
     """
-    data = request.get_json()
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
     if not data or not data.get('name'):
         return jsonify({'error': 'Name is required'}), 400
@@ -109,9 +112,12 @@ def update_event_type(type_id):
         description: Event type not found
     """
     event_type = EventType.query.get_or_404(type_id)
-    data = request.get_json()
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
-    if not data.get('name'):
+    if not data or not data.get('name'):
         return jsonify({'error': 'Name is required'}), 400
     
     # Check if new name is already taken by another event type
@@ -226,9 +232,12 @@ def create_user_status():
       400:
         description: Invalid input data
     """
-    data = request.get_json()
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
-    if not data.get('name'):
+    if not data or not data.get('name'):
         return jsonify({'error': 'Name is required'}), 400
     
     # Check if user status already exists
@@ -273,9 +282,12 @@ def update_user_status(status_id):
         description: User status not found
     """
     user_status = UserStatus.query.get_or_404(status_id)
-    data = request.get_json()
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
-    if not data.get('name'):
+    if not data or not data.get('name'):
         return jsonify({'error': 'Name is required'}), 400
     
     # Check if new name is already taken by another user status
@@ -394,12 +406,15 @@ def create_role():
       400:
         description: Invalid input data
     """
-    data = request.get_json()
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
     if not data or not data.get('name'):
         return jsonify({'error': 'Name is required'}), 400
     
-    # Проверка на существование роли
+    # Check if role already exists
     if Role.query.filter_by(name=data['name']).first():
         return jsonify({'error': 'Role with this name already exists'}), 400
     
@@ -441,9 +456,12 @@ def update_role(role_id):
         description: Role not found
     """
     role = Role.query.get_or_404(role_id)
-    data = request.get_json() or request.form
+    if request.is_json:
+        data = request.get_json()
+    else:
+        data = request.form.to_dict()
     
-    if not data.get('name'):
+    if not data or not data.get('name'):
         return jsonify({'error': 'Name is required'}), 400
     
     # Check if new name is already taken by another role
