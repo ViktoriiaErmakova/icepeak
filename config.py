@@ -7,6 +7,6 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SWAGGER = {
-        "title": "My Flask API",
+        "title": "IT Connect API",
         "uiversion": 3
     }
