@@ -1,0 +1,6 @@
+Flask==2.3.3
+Flask-SQLAlchemy==3.0.5
+Flasgger==0.9.7.1
+psycopg[binary]==3.2.10
+Flask-Migrate==4.0.5
+python-dotenv==1.0.0
