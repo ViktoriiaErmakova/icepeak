@@ -1,8 +1,107 @@
 from extensions import db
 
-class User(db.Model):
+class UserStatus(db.Model):
+    __tablename__ = "user_status"
+
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(50), nullable=False)
 
-    def to_dict(self):
-        return {"id": self.id, "name": self.name}
+
+class User(db.Model):
+    __tablename__ = "users"
+
+    id = db.Column(db.Integer, primary_key=True)
+    login = db.Column(db.String(50), unique=True, nullable=False)
+    password = db.Column(db.String(255), nullable=False)
+    status = db.Column(db.Integer, db.ForeignKey("user_status.id"))
+    dialog_id = db.Column(db.String(100))
+    name = db.Column(db.String(100))
+
+
+class Role(db.Model):
+    __tablename__ = "roles"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(50), nullable=False, unique=True)
+
+
+class UserRole(db.Model):
+    __tablename__ = "user_roles"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    role_id = db.Column(db.Integer, db.ForeignKey("roles.id"))
+    active = db.Column(db.Boolean, default=True)
+
+
+class EventType(db.Model):
+    __tablename__ = "event_type"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+
+
+class Event(db.Model):
+    __tablename__ = "event"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    event_time = db.Column(db.DateTime, nullable=False)
+    type_id = db.Column(db.Integer, db.ForeignKey("event_type.id"))
+
+
+class Topic(db.Model):
+    __tablename__ = "topic"
+
+    id = db.Column(db.Integer, primary_key=True)
+    topic = db.Column(db.String(200), nullable=False)
+    parent_id = db.Column(db.Integer, db.ForeignKey("topic.id"), nullable=True)
+
+
+class EventTopic(db.Model):
+    __tablename__ = "event_topic"
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey("event.id"))
+    topic_id = db.Column(db.Integer, db.ForeignKey("topic.id"))
+
+
+class EventPoint(db.Model):
+    __tablename__ = "event_points"
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey("event.id"))
+    name = db.Column(db.String(200), nullable=False)
+
+
+class ParticipantStatus(db.Model):
+    __tablename__ = "participant_status"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(50), nullable=False)
+
+
+class Participant(db.Model):
+    __tablename__ = "participant"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    event_id = db.Column(db.Integer, db.ForeignKey("event.id"))
+    status_id = db.Column(db.Integer, db.ForeignKey("participant_status.id"))
+
+
+class ParticipantMatch(db.Model):
+    __tablename__ = "participant_match"
+
+    id = db.Column(db.Integer, primary_key=True)
+    id_p1 = db.Column(db.Integer, db.ForeignKey("participant.id"))
+    id_p2 = db.Column(db.Integer, db.ForeignKey("participant.id"))
+    topic_to_talk = db.Column(db.String(200))
+
+
+class ParticipantData(db.Model):
+    __tablename__ = "participant_data"
+
+    id = db.Column(db.Integer, primary_key=True)
+    participant_id = db.Column(db.Integer, db.ForeignKey("participant.id"))
+    chat_data_json = db.Column(db.Text)
