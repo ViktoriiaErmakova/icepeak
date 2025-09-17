@@ -42,7 +42,7 @@ build_next:
       - backoffice-client/.next
 
 # --------------------------
-# Деплой Docker образов в GitLab Container Registry
+# Деплой Docker образов и запуск docker-compose на сервере
 # --------------------------
 deploy:
   stage: deploy
@@ -52,16 +52,50 @@ deploy:
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
+    DEPLOY_SERVER: "user@your_server_ip"      # SSH для деплоя
+    DEPLOY_PATH: "/home/user/project"        # Папка на сервере для docker-compose
   script:
     # Логинимся в GitLab Container Registry
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
 
-    # Flask образ
+    # Строим и пушим Docker образы
     - docker build -t $CI_REGISTRY_IMAGE/flask-app:latest .
     - docker push $CI_REGISTRY_IMAGE/flask-app:latest
-
-    # Next.js образ
     - docker build -t $CI_REGISTRY_IMAGE/backoffice-client:latest ./backoffice-client
     - docker push $CI_REGISTRY_IMAGE/backoffice-client:latest
+
+    # Разворачиваем на сервере через SSH и docker-compose
+    - ssh $DEPLOY_SERVER "
+        mkdir -p $DEPLOY_PATH &&
+        cd $DEPLOY_PATH &&
+        # Создаём docker-compose.yml на сервере
+        cat > docker-compose.yml << 'EOF'
+version: '3.9'
+
+services:
+  flask-app:
+    image: $CI_REGISTRY_IMAGE/flask-app:latest
+    container_name: flask-app
+    restart: always
+    ports:
+      - '5000:5000'
+    environment:
+      - FLASK_ENV=production
+
+  backoffice-client:
+    image: $CI_REGISTRY_IMAGE/backoffice-client:latest
+    container_name: backoffice-client
+    restart: always
+    ports:
+      - '3000:3000'
+    environment:
+      - NODE_ENV=production
+    depends_on:
+      - flask-app
+EOF
+        # Подтягиваем свежие образы и поднимаем контейнеры
+        docker-compose pull &&
+        docker-compose up -d
+      "
   only:
     - main
