@@ -1,0 +1,7 @@
+# Database
+DATABASE_URL=postgresql+psycopg://itconnectdb:uK9-22Z-nkF-k6F@rc1a-fj9qls9h3n5pn3v9.mdb.yandexcloud.net:6432/itconnectdb
+
+# Telegram Bot
+TELEGRAM_BOT_TOKEN=1798375503:AAF68fJfQ-wVhbR-FbpiMKiu042lbhSCjzQ
+# TELEGRAM_WEBHOOK_URL=https://your-domain.com (не нужно для polling режима)
+# TELEGRAM_WEBHOOK_SECRET=your_secret_key (не нужно для polling режима)

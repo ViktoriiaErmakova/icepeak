@@ -6,3 +6,5 @@ Flask-Migrate==4.0.5
 python-dotenv==1.0.0
 openai==1.51.0
 requests==2.32.5
+python-telegram-bot==20.7
+aiohttp==3.9.1
