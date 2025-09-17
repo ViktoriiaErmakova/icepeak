@@ -164,7 +164,7 @@ This message should only come once."""
                     user_interests = user.get('interests') or []
                     user_descriptions = user.get('topic_descriptions') or {}
                     user_social_desc = user.get('social_media_description') or 'Not generated'
-                    
+                    user_participant_data = user.get('participant_data') or {}
                     # Handle null values properly
                     if user_interests is None:
                         user_interests = []
@@ -178,6 +178,7 @@ This message should only come once."""
                     response_parts.append(f"  Interests: {user_interests}")
                     response_parts.append(f"  Descriptions: {user_descriptions}")
                     response_parts.append(f"  Social Media Description: {user_social_desc}")
+                    response_parts.append(f"  Participant Data: {user_participant_data}")
                     response_parts.append("")
                 except Exception as e:
                     logger.error(f"Error processing user {i}: {e}")
@@ -1069,8 +1070,14 @@ This message should only come once."""
             success = await self._update_user_topic_descriptions(chat_id, topic_descriptions)
             
             if success:
-                # Generate social media description
-                await self._generate_social_media_description(chat_id)
+                # Generate social media description (optional)
+                try:
+                    await self._generate_social_media_description(chat_id)
+                except Exception as e:
+                    logger.warning(f"Social media description generation failed (optional): {e}")
+                
+                # Create participant entity with comprehensive JSON
+                await self._create_participant_entity(chat_id, tracking)
                 
                 # Clear tracking
                 if chat_id_str in self.user_question_tracking:
@@ -1090,7 +1097,7 @@ This message should only come once."""
                     f"• LinkedIn: {await self._get_user_linkedin(chat_id)}\n"
                     f"• Interests: {len(completed_topics)} categories analyzed\n"
                     f"• Personality insights: Generated for each topic\n"
-                    f"• Social media description: Generated\n\n"
+                    f"• Participant profile: Created with comprehensive data\n\n"
                     f"🎯 **You are now fully registered for the event!**\n\n"
                     f"Thank you for sharing your thoughts. This information will help us connect you with like-minded people at the event."
                 )
@@ -1102,19 +1109,19 @@ This message should only come once."""
             await self.bot.send_message(chat_id, "❌ An error occurred while saving your personality insights. Please try again.")
     
     async def _generate_social_media_description(self, chat_id):
-        """Generate social media description based on LinkedIn profile data"""
+        """Generate social media description based on LinkedIn profile data (optional)"""
         try:
             # Get user data
             user_data = await self._get_user_data(chat_id)
             if not user_data:
-                logger.error(f"Could not get user data for chat_id: {chat_id}")
+                logger.warning(f"Could not get user data for chat_id: {chat_id}, skipping social media description")
                 return
             
             # Get LinkedIn profile data from participant with ID=1
             linkedin_data = await self._get_linkedin_profile_data()
             
             if not linkedin_data:
-                logger.warning(f"No LinkedIn profile data found for participant ID=1")
+                logger.warning(f"No LinkedIn profile data found, using basic user data as fallback")
                 # Use basic user data as fallback
                 linkedin_data = {
                     'current_position': user_data.get('name', ''),
@@ -1132,10 +1139,11 @@ This message should only come once."""
             if success:
                 logger.info(f"Generated social media description for chat_id: {chat_id}")
             else:
-                logger.error(f"Failed to save social media description for chat_id: {chat_id}")
+                logger.warning(f"Failed to save social media description for chat_id: {chat_id} (optional)")
                 
         except Exception as e:
-            logger.error(f"Error generating social media description: {e}")
+            logger.warning(f"Error generating social media description (optional): {e}")
+            # Don't raise the exception, just log it as a warning
     
     async def _get_linkedin_profile_data(self):
         """Get LinkedIn profile data from participant with ID=1"""
@@ -1176,6 +1184,97 @@ This message should only come once."""
                         return False
         except Exception as e:
             logger.error(f"Error updating social media description: {e}")
+            return False
+    
+    async def _create_participant_entity(self, chat_id, tracking):
+        """Create participant entity with comprehensive JSON object"""
+        try:
+            # Get user data
+            user_data = await self._get_user_data(chat_id)
+            if not user_data:
+                logger.error(f"Could not get user data for chat_id: {chat_id}")
+                return
+            
+            # Get LinkedIn profile data
+            linkedin_data = await self._get_linkedin_profile_data()
+            
+            # Get user's answers for each topic
+            user_answers = tracking.get('answers', {})
+            
+            # Build comprehensive participant data
+            participant_data = {
+                "full_name": user_data.get('name', ''),
+                "meetup_name": user_data.get('name', ''),  # Using same as full_name
+                "current_position": linkedin_data.get('current_position', '') if linkedin_data else '',
+                "last_job_1_position": linkedin_data.get('last_job_1', '') if linkedin_data else '',
+                "last_job_1_description": "",  # Would need additional data
+                "last_job_2_position": linkedin_data.get('last_job_2', '') if linkedin_data else '',
+                "last_job_2_description": "",  # Would need additional data
+                "last_job_3_position": linkedin_data.get('last_job_3', '') if linkedin_data else '',
+                "last_job_3_description": "",  # Would need additional data
+                "interests": ", ".join(user_data.get('interests', [])),
+                "competencies": linkedin_data.get('competencies', '') if linkedin_data else '',
+                "instagram": "",  # Not collected yet
+                "Job and professional field": self._extract_from_answers(user_answers, "Job and professional field"),
+                "Hobbies and free time activities": self._extract_from_answers(user_answers, "Hobbies and free time activities"),
+                "Favorite movies TV series or books": self._extract_from_answers(user_answers, "Favorite movies TV series or books"),
+                "Pets": self._extract_from_answers(user_answers, "Pets"),
+                "Sports and physical activities": self._extract_from_answers(user_answers, "Sports and physical activities"),
+                "Travel experiences": self._extract_from_answers(user_answers, "Travel experiences"),
+                "Food preferences": self._extract_from_answers(user_answers, "Food preferences"),
+                "Music taste": self._extract_from_answers(user_answers, "Music taste"),
+                "Humor and memes": self._extract_from_answers(user_answers, "Humor and memes"),
+                "Alcohol and favorite drinks": self._extract_from_answers(user_answers, "Alcohol and favorite drinks"),
+                "Hidden talents": self._extract_from_answers(user_answers, "Hidden talents"),
+                "Childhood dreams": self._extract_from_answers(user_answers, "Childhood dreams"),
+                "Recent achievements": self._extract_from_answers(user_answers, "Recent achievements"),
+                "Current challenges or goals": self._extract_from_answers(user_answers, "Current challenges or goals")
+            }
+            
+            # Save participant data to database
+            success = await self._save_participant_data(chat_id, participant_data)
+            
+            if success:
+                logger.info(f"Created participant entity for chat_id: {chat_id}")
+            else:
+                logger.error(f"Failed to save participant data for chat_id: {chat_id}")
+                
+        except Exception as e:
+            logger.error(f"Error creating participant entity: {e}")
+    
+    def _extract_from_answers(self, user_answers, topic):
+        """Extract answers for a specific topic"""
+        if topic in user_answers and user_answers[topic]:
+            answers = user_answers[topic]
+            if isinstance(answers, list):
+                return " | ".join(answers)
+            return str(answers)
+        return ""
+    
+    async def _save_participant_data(self, chat_id, participant_data):
+        """Save participant data to database"""
+        try:
+            # Get user ID
+            user_data = await self._get_user_data(chat_id)
+            if not user_data:
+                return False
+            
+            user_id = user_data['id']
+            
+            # Create participant data record
+            # This would typically save to a participants table or similar
+            # For now, we'll save it as a JSON field in the user record
+            async with aiohttp.ClientSession() as session:
+                data = {'participant_data': participant_data}
+                async with session.put(f"{self.api_base_url}/users/{user_id}", json=data, timeout=5) as response:
+                    if response.status == 200:
+                        logger.info(f"Saved participant data for user {user_id}")
+                        return True
+                    else:
+                        logger.error(f"Error saving participant data: {response.status}")
+                        return False
+        except Exception as e:
+            logger.error(f"Error saving participant data: {e}")
             return False
     
     async def _update_user_topic_descriptions(self, chat_id, topic_descriptions):

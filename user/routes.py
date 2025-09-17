@@ -42,7 +42,8 @@ def get_users():
                    'linkedin_url': user.linkedin_url,
                    'interests': user.interests,
                    'topic_descriptions': user.topic_descriptions,
-                   'social_media_description': user.social_media_description
+                   'social_media_description': user.social_media_description,
+                   'participant_data': user.participant_data
         } for user in users.items],
         'total': users.total,
         'pages': users.pages,
@@ -75,7 +76,8 @@ def get_user(user_id):
                    'linkedin_url': user.linkedin_url,
                    'interests': user.interests,
                    'topic_descriptions': user.topic_descriptions,
-                   'social_media_description': user.social_media_description
+                   'social_media_description': user.social_media_description,
+                   'participant_data': user.participant_data
     })
 
 @user_bp.route("/", methods=["POST"])
@@ -133,7 +135,8 @@ def create_user():
             linkedin_url=data.get('linkedin_url'),
             interests=data.get('interests'),
             topic_descriptions=data.get('topic_descriptions'),
-            social_media_description=data.get('social_media_description')
+            social_media_description=data.get('social_media_description'),
+            participant_data=data.get('participant_data')
         )
         
         db.session.add(user)
@@ -150,7 +153,8 @@ def create_user():
                    'linkedin_url': user.linkedin_url,
                    'interests': user.interests,
                    'topic_descriptions': user.topic_descriptions,
-                   'social_media_description': user.social_media_description
+                   'social_media_description': user.social_media_description,
+                   'participant_data': user.participant_data
             }
         }), 201
         
@@ -232,6 +236,9 @@ def update_user(user_id):
         if 'social_media_description' in data:
             user.social_media_description = data['social_media_description']
         
+        if 'participant_data' in data:
+            user.participant_data = data['participant_data']
+        
         db.session.commit()
         
         return jsonify({
@@ -245,7 +252,8 @@ def update_user(user_id):
                    'linkedin_url': user.linkedin_url,
                    'interests': user.interests,
                    'topic_descriptions': user.topic_descriptions,
-                   'social_media_description': user.social_media_description
+                   'social_media_description': user.social_media_description,
+                   'participant_data': user.participant_data
             }
         })
         

@@ -21,6 +21,7 @@ class User(db.Model):
     interests = db.Column(JSON)
     topic_descriptions = db.Column(JSON)
     social_media_description = db.Column(db.Text)
+    participant_data = db.Column(JSON)
     
     # Relationships
     user_status = db.relationship("UserStatus", backref="users")
