@@ -41,28 +41,9 @@ build_next:
 # --------------------------
 deploy:
   stage: deploy
-  image: debian:stable-slim
-  before_script:
-    - apt-get update -y
-    - apt-get install -y ssh rsync python3 python3-pip python3-venv nodejs npm
   script:
-    - |
-      ssh -o StrictHostKeyChecking=no user@158.160.15.126 "
-        mkdir -p ~/project &&
-        cd ~/project &&
-        (git pull origin main || git clone $CI_REPOSITORY_URL .) &&
-
-        # Flask
-        python3 -m venv venv &&
-        source venv/bin/activate &&
-        pip install --upgrade pip &&
-        pip install -r requirements.txt &&
-        nohup python app.py --host=0.0.0.0 --port=$FLASK_PORT > flask.log 2>&1 &
-
-        # Next.js
-        cd backoffice-client &&
-        npm install &&
-        nohup npx next start -H 0.0.0.0 -p $NEXT_PORT > ../next.log 2>&1 &
-      "
+    - nohup bash run_flask.sh > flask.log 2>&1 &
+    - cd backoffice-client
+    - nohup npm start > next.log 2>&1 &
   only:
     - main
