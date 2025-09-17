@@ -9,6 +9,28 @@ class CommandHandler:
     def __init__(self, bot: TelegramBot):
         self.bot = bot
         self.api_base_url = "http://localhost:5003/api"
+        # Simple in-memory state management for user interactions
+        self.user_states = {}
+        # User selected interests (temporary storage)
+        self.user_selected_interests = {}
+        
+        # Available interest categories
+        self.interest_categories = [
+            "Job and professional field",
+            "Hobbies and free time activities", 
+            "Favorite movies, TV series, or books",
+            "Pets",
+            "Sports and physical activities",
+            "Travel experiences",
+            "Food preferences",
+            "Music taste",
+            "Humor and memes",
+            "Alcohol and favorite drinks",
+            "Hidden talents",
+            "Childhood dreams",
+            "Recent achievements",
+            "Current challenges or goals"
+        ]
         
     async def _handle_command(self, chat_id, command, user):
         """Handles commands"""
@@ -232,10 +254,24 @@ This message should only come once."""
             event_id = int(callback_data.split('_')[-1])
             
             try:
+                # First, ensure user exists in database
+                db_user = await self._create_or_update_user(user, chat_id)
+                
+                if not db_user:
+                    await self.bot.send_message(chat_id, "❌ Error: Could not create user account")
+                    return
+                
                 # Get event details from API
                 event_data = await self._get_event_by_id(event_id)
                 
-                if event_data:
+                if not event_data:
+                    await self.bot.send_message(chat_id, "❌ Error: event not found")
+                    return
+                
+                # Add user as participant to the event
+                participant_result = await self._add_user_to_event(db_user['id'], event_id)
+                
+                if participant_result:
                     event_name = event_data.get('name', 'Unnamed Event')
                     event_time = event_data.get('event_time', '')
                     event_type = event_data.get('type_name', '')
@@ -254,9 +290,12 @@ This message should only come once."""
                     if event_type:
                         event_info += f" - {event_type}"
                     
-                    response_text = f"✅ You have registered for event: {event_info}"
+                    response_text = f"✅ Successfully registered for event: {event_info}\n\n🎉 You are now a participant in this event!\n\n📝 Please enter your full name to complete your profile:"
+                    
+                    # Set state to indicate user is entering name
+                    await self._set_user_state(chat_id, 'entering_name')
                 else:
-                    response_text = "❌ Error: event not found"
+                    response_text = "❌ Error: Could not register for event. You may already be registered."
                 
                 await self.bot.send_message(chat_id, response_text)
                 
@@ -264,13 +303,33 @@ This message should only come once."""
                 logger.error(f"Error handling event registration: {e}")
                 await self.bot.send_message(chat_id, "❌ Error processing event registration")
         
+        # Handle interest selection
+        elif callback_data.startswith('select_interest_'):
+            interest_index = int(callback_data.split('_')[-1])
+            await self._handle_interest_selection(chat_id, interest_index)
+        
+        # Handle finishing interests selection
+        elif callback_data == 'finish_interests':
+            await self._finish_interests_selection(chat_id)
+        
         # Answer callback query (remove "loading" from button)
         await self.bot.answer_callback_query(callback_query.get('id'))
     
     async def _handle_text_message(self, chat_id, text, user):
         """Handle regular text messages"""
-        response = f"You wrote: {text}\n\nUse /help for command list."
-        await self.bot.send_message(chat_id, response)
+        # Check if user is in name entry state
+        user_state = self.user_states.get(str(chat_id))
+        
+        if user_state == 'entering_name':
+            # User is entering their name
+            await self._handle_name_input(chat_id, text, user)
+        elif user_state == 'entering_linkedin':
+            # User is entering their LinkedIn URL
+            await self._handle_linkedin_input(chat_id, text, user)
+        else:
+            # Regular text message
+            response = f"You wrote: {text}\n\nUse /help for command list."
+            await self.bot.send_message(chat_id, response)
     
     async def _create_or_update_user(self, telegram_user, chat_id):
         """Create or update user in database"""
@@ -373,3 +432,383 @@ This message should only come once."""
         except Exception as e:
             logger.error(f"Error getting event {event_id}: {e}")
             return None
+    
+    async def _add_user_to_event(self, user_id, event_id):
+        """Add user as participant to event"""
+        try:
+            participant_data = {
+                'user_id': user_id,
+                'event_id': event_id
+            }
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.post(
+                    f"{self.api_base_url}/participants/", 
+                    json=participant_data, 
+                    timeout=5
+                ) as response:
+                    if response.status == 201:
+                        result = await response.json()
+                        logger.info(f"User {user_id} added to event {event_id}: {result}")
+                        return True
+                    elif response.status == 400:
+                        # User might already be registered
+                        error_data = await response.json()
+                        if "already participating" in error_data.get('error', '').lower():
+                            logger.info(f"User {user_id} already participating in event {event_id}")
+                            return True  # Consider this a success
+                        else:
+                            logger.error(f"Error adding user to event: {error_data}")
+                            return False
+                    else:
+                        error_text = await response.text()
+                        logger.error(f"Error adding user to event: {error_text}")
+                        return False
+                
+        except Exception as e:
+            logger.error(f"Error adding user to event: {e}")
+            return False
+    
+    async def _set_user_state(self, chat_id, state):
+        """Set user state for conversation flow"""
+        self.user_states[str(chat_id)] = state
+        logger.info(f"Set user state for chat_id {chat_id}: {state}")
+    
+    async def _clear_user_state(self, chat_id):
+        """Clear user state"""
+        if str(chat_id) in self.user_states:
+            del self.user_states[str(chat_id)]
+            logger.info(f"Cleared user state for chat_id {chat_id}")
+    
+    async def _handle_name_input(self, chat_id, name_text, user):
+        """Handle name input from user"""
+        try:
+            # Clean and validate the name
+            name = name_text.strip()
+            
+            if not name or len(name) < 2:
+                await self.bot.send_message(chat_id, "❌ Please enter a valid name (at least 2 characters).")
+                return
+            
+            if len(name) > 100:
+                await self.bot.send_message(chat_id, "❌ Name is too long. Please enter a shorter name (max 100 characters).")
+                return
+            
+            # Update user name in database
+            success = await self._update_user_name(chat_id, name)
+            
+            if success:
+                await self.bot.send_message(
+                    chat_id, 
+                    f"✅ Thank you, {name}! Your name has been saved.\n\n"
+                    f"🔗 Now please share your LinkedIn profile URL to help us understand your professional background:\n\n"
+                    f"Example: https://www.linkedin.com/in/your-profile"
+                )
+                # Set state to indicate user is entering LinkedIn
+                await self._set_user_state(chat_id, 'entering_linkedin')
+            else:
+                await self.bot.send_message(chat_id, "❌ Error updating your name. Please try again or contact support.")
+                
+        except Exception as e:
+            logger.error(f"Error handling name input: {e}")
+            await self.bot.send_message(chat_id, "❌ An error occurred while processing your name. Please try again.")
+    
+    async def _update_user_name(self, chat_id, name):
+        """Update user name in database"""
+        try:
+            # Get user by dialog_id
+            user = await self._get_user_by_dialog_id(str(chat_id))
+            
+            if not user:
+                logger.error(f"User not found for chat_id: {chat_id}")
+                return False
+            
+            user_id = user['id']
+            
+            # Update user name via API
+            update_data = {'name': name}
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.put(
+                    f"{self.api_base_url}/users/{user_id}", 
+                    json=update_data, 
+                    timeout=5
+                ) as response:
+                    if response.status == 200:
+                        result = await response.json()
+                        logger.info(f"User name updated for user {user_id}: {result}")
+                        return True
+                    else:
+                        error_text = await response.text()
+                        logger.error(f"Error updating user name: {error_text}")
+                        return False
+                
+        except Exception as e:
+            logger.error(f"Error updating user name: {e}")
+            return False
+    
+    async def _handle_linkedin_input(self, chat_id, linkedin_text, user):
+        """Handle LinkedIn URL input from user"""
+        try:
+            # Clean and validate the LinkedIn URL
+            linkedin_url = linkedin_text.strip()
+            
+            if not linkedin_url:
+                await self.bot.send_message(chat_id, "❌ Please enter a valid LinkedIn URL.")
+                return
+            
+            # Basic LinkedIn URL validation
+            if not self._is_valid_linkedin_url(linkedin_url):
+                await self.bot.send_message(
+                    chat_id, 
+                    "❌ Please enter a valid LinkedIn URL.\n\n"
+                    "Example: https://www.linkedin.com/in/your-profile\n"
+                    "or: linkedin.com/in/your-profile"
+                )
+                return
+            
+            # Update user LinkedIn URL in database
+            success = await self._update_user_linkedin(chat_id, linkedin_url)
+            
+            if success:
+                await self.bot.send_message(
+                    chat_id, 
+                    f"✅ Thank you! Your LinkedIn profile has been saved.\n\n"
+                    f"🎯 Now let's learn about your interests! This helps us understand your personality and connect you with like-minded people.\n\n"
+                    f"Please select the topics that interest you (you can choose as many as you want):"
+                )
+                # Show interests selection
+                await self._show_interests_selection(chat_id)
+            else:
+                await self.bot.send_message(chat_id, "❌ Error updating your LinkedIn profile. Please try again or contact support.")
+                
+        except Exception as e:
+            logger.error(f"Error handling LinkedIn input: {e}")
+            await self.bot.send_message(chat_id, "❌ An error occurred while processing your LinkedIn URL. Please try again.")
+    
+    def _is_valid_linkedin_url(self, url):
+        """Validate LinkedIn URL format"""
+        import re
+        
+        # Remove protocol if present for validation
+        url = url.lower().replace('https://', '').replace('http://', '')
+        
+        # LinkedIn URL patterns
+        patterns = [
+            r'^www\.linkedin\.com/in/[a-zA-Z0-9\-]+/?$',
+            r'^linkedin\.com/in/[a-zA-Z0-9\-]+/?$',
+            r'^www\.linkedin\.com/in/[a-zA-Z0-9\-]+/.*$',
+            r'^linkedin\.com/in/[a-zA-Z0-9\-]+/.*$'
+        ]
+        
+        for pattern in patterns:
+            if re.match(pattern, url):
+                return True
+        
+        return False
+    
+    async def _update_user_linkedin(self, chat_id, linkedin_url):
+        """Update user LinkedIn URL in database"""
+        try:
+            # Get user by dialog_id
+            user = await self._get_user_by_dialog_id(str(chat_id))
+            
+            if not user:
+                logger.error(f"User not found for chat_id: {chat_id}")
+                return False
+            
+            user_id = user['id']
+            
+            # Update user LinkedIn URL via API
+            update_data = {'linkedin_url': linkedin_url}
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.put(
+                    f"{self.api_base_url}/users/{user_id}", 
+                    json=update_data, 
+                    timeout=5
+                ) as response:
+                    if response.status == 200:
+                        result = await response.json()
+                        logger.info(f"User LinkedIn updated for user {user_id}: {result}")
+                        return True
+                    else:
+                        error_text = await response.text()
+                        logger.error(f"Error updating user LinkedIn: {error_text}")
+                        return False
+                
+        except Exception as e:
+            logger.error(f"Error updating user LinkedIn: {e}")
+            return False
+    
+    async def _get_user_name(self, chat_id):
+        """Get user name for display"""
+        try:
+            user = await self._get_user_by_dialog_id(str(chat_id))
+            return user.get('name', 'Unknown') if user else 'Unknown'
+        except Exception as e:
+            logger.error(f"Error getting user name: {e}")
+            return 'Unknown'
+    
+    async def _show_interests_selection(self, chat_id):
+        """Show interests selection interface"""
+        try:
+            # Initialize user's selected interests
+            self.user_selected_interests[str(chat_id)] = []
+            
+            # Set state to interests selection
+            await self._set_user_state(chat_id, 'selecting_interests')
+            
+            # Create keyboard with interest categories
+            keyboard = []
+            for i, interest in enumerate(self.interest_categories):
+                # Create button with interest name and index
+                keyboard.append([InlineKeyboardButton(
+                    f"📌 {interest}",
+                    callback_data=f"select_interest_{i}"
+                )])
+            
+            # Add "Done" button
+            keyboard.append([InlineKeyboardButton(
+                "✅ Done selecting interests",
+                callback_data="finish_interests"
+            )])
+            
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            await self.bot.send_message(
+                chat_id,
+                "🎯 Select your interests by clicking the buttons below:\n\n"
+                "You can select multiple interests. Click 'Done' when you're finished.",
+                reply_markup=reply_markup
+            )
+            
+        except Exception as e:
+            logger.error(f"Error showing interests selection: {e}")
+            await self.bot.send_message(chat_id, "❌ Error showing interests selection. Please try again.")
+    
+    async def _handle_interest_selection(self, chat_id, interest_index):
+        """Handle interest selection"""
+        try:
+            chat_id_str = str(chat_id)
+            
+            # Initialize if not exists
+            if chat_id_str not in self.user_selected_interests:
+                self.user_selected_interests[chat_id_str] = []
+            
+            selected_interests = self.user_selected_interests[chat_id_str]
+            interest_name = self.interest_categories[interest_index]
+            
+            if interest_name in selected_interests:
+                # Remove if already selected
+                selected_interests.remove(interest_name)
+                action = "removed"
+                emoji = "❌"
+            else:
+                # Add if not selected
+                selected_interests.append(interest_name)
+                action = "added"
+                emoji = "✅"
+            
+            # Update the stored interests
+            self.user_selected_interests[chat_id_str] = selected_interests
+            
+            # Send confirmation
+            await self.bot.send_message(
+                chat_id,
+                f"{emoji} {interest_name} {action}!\n\n"
+                f"Selected interests ({len(selected_interests)}):\n"
+                f"{', '.join(selected_interests) if selected_interests else 'None'}\n\n"
+                f"Continue selecting or click 'Done' when finished."
+            )
+            
+        except Exception as e:
+            logger.error(f"Error handling interest selection: {e}")
+            await self.bot.send_message(chat_id, "❌ Error processing interest selection. Please try again.")
+    
+    async def _finish_interests_selection(self, chat_id):
+        """Finish interests selection and save to database"""
+        try:
+            chat_id_str = str(chat_id)
+            selected_interests = self.user_selected_interests.get(chat_id_str, [])
+            
+            if not selected_interests:
+                await self.bot.send_message(
+                    chat_id,
+                    "❌ Please select at least one interest before finishing.\n\n"
+                    "Click on the interest buttons to select them, then click 'Done'."
+                )
+                return
+            
+            # Save interests to database
+            success = await self._update_user_interests(chat_id, selected_interests)
+            
+            if success:
+                # Clear temporary storage
+                if chat_id_str in self.user_selected_interests:
+                    del self.user_selected_interests[chat_id_str]
+                
+                # Clear user state
+                await self._clear_user_state(chat_id)
+                
+                # Send completion message
+                interests_text = "\n".join([f"• {interest}" for interest in selected_interests])
+                await self.bot.send_message(
+                    chat_id,
+                    f"🎉 Perfect! Your interests have been saved.\n\n"
+                    f"📋 Your selected interests:\n{interests_text}\n\n"
+                    f"✅ You are now fully registered for the event!\n\n"
+                    f"Your complete profile:\n"
+                    f"• Name: {await self._get_user_name(chat_id)}\n"
+                    f"• LinkedIn: {await self._get_user_linkedin(chat_id)}\n"
+                    f"• Interests: {len(selected_interests)} categories selected"
+                )
+            else:
+                await self.bot.send_message(chat_id, "❌ Error saving your interests. Please try again or contact support.")
+                
+        except Exception as e:
+            logger.error(f"Error finishing interests selection: {e}")
+            await self.bot.send_message(chat_id, "❌ An error occurred while saving your interests. Please try again.")
+    
+    async def _update_user_interests(self, chat_id, interests):
+        """Update user interests in database"""
+        try:
+            # Get user by dialog_id
+            user = await self._get_user_by_dialog_id(str(chat_id))
+            
+            if not user:
+                logger.error(f"User not found for chat_id: {chat_id}")
+                return False
+            
+            user_id = user['id']
+            
+            # Update user interests via API
+            update_data = {'interests': interests}
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.put(
+                    f"{self.api_base_url}/users/{user_id}", 
+                    json=update_data, 
+                    timeout=5
+                ) as response:
+                    if response.status == 200:
+                        result = await response.json()
+                        logger.info(f"User interests updated for user {user_id}: {result}")
+                        return True
+                    else:
+                        error_text = await response.text()
+                        logger.error(f"Error updating user interests: {error_text}")
+                        return False
+                
+        except Exception as e:
+            logger.error(f"Error updating user interests: {e}")
+            return False
+    
+    async def _get_user_linkedin(self, chat_id):
+        """Get user LinkedIn for display"""
+        try:
+            user = await self._get_user_by_dialog_id(str(chat_id))
+            return user.get('linkedin_url', 'Not provided') if user else 'Not provided'
+        except Exception as e:
+            logger.error(f"Error getting user LinkedIn: {e}")
+            return 'Not provided'

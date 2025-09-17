@@ -38,7 +38,9 @@ def get_users():
             'login': user.login,
             'name': user.name,
             'status': user.status,
-            'dialog_id': user.dialog_id
+            'dialog_id': user.dialog_id,
+            'linkedin_url': user.linkedin_url,
+            'interests': user.interests
         } for user in users.items],
         'total': users.total,
         'pages': users.pages,
@@ -67,7 +69,9 @@ def get_user(user_id):
         'login': user.login,
         'name': user.name,
         'status': user.status,
-        'dialog_id': user.dialog_id
+        'dialog_id': user.dialog_id,
+        'linkedin_url': user.linkedin_url,
+        'interests': user.interests
     })
 
 @user_bp.route("/", methods=["POST"])
@@ -121,7 +125,9 @@ def create_user():
             password=data['password'],  # In production, hash this password
             name=data.get('name'),
             status=data.get('status'),
-            dialog_id=data.get('dialog_id')
+            dialog_id=data.get('dialog_id'),
+            linkedin_url=data.get('linkedin_url'),
+            interests=data.get('interests')
         )
         
         db.session.add(user)
@@ -134,7 +140,9 @@ def create_user():
                 'login': user.login,
                 'name': user.name,
                 'status': user.status,
-                'dialog_id': user.dialog_id
+                'dialog_id': user.dialog_id,
+                'linkedin_url': user.linkedin_url,
+                'interests': user.interests
             }
         }), 201
         
@@ -204,6 +212,12 @@ def update_user(user_id):
         if 'dialog_id' in data:
             user.dialog_id = data['dialog_id']
         
+        if 'linkedin_url' in data:
+            user.linkedin_url = data['linkedin_url']
+        
+        if 'interests' in data:
+            user.interests = data['interests']
+        
         db.session.commit()
         
         return jsonify({
@@ -213,7 +227,9 @@ def update_user(user_id):
                 'login': user.login,
                 'name': user.name,
                 'status': user.status,
-                'dialog_id': user.dialog_id
+                'dialog_id': user.dialog_id,
+                'linkedin_url': user.linkedin_url,
+                'interests': user.interests
             }
         })
         

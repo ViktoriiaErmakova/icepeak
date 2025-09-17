@@ -17,6 +17,8 @@ class User(db.Model):
     status = db.Column(db.Integer, db.ForeignKey("user_status.id"))
     dialog_id = db.Column(db.String(100))
     name = db.Column(db.String(100))
+    linkedin_url = db.Column(db.String(500))
+    interests = db.Column(JSON)
     
     # Relationships
     user_status = db.relationship("UserStatus", backref="users")
