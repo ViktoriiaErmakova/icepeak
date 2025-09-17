@@ -41,11 +41,8 @@ build_next:
 # --------------------------
 deploy:
   stage: deploy
-  image: python:3.11
   script:
-    # --- Запуск Flask ---
-    - source venv/bin/activate
-    - nohup flask run --host=0.0.0.0 --port=5003 > flask.log 2>&1 &
+    - bash run_flask.sh
 
     # --- Запуск Next.js ---
     - cd backoffice-client
