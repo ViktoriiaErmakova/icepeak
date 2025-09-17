@@ -109,32 +109,68 @@ This message should only come once."""
     
     async def _handle_events(self, chat_id, user):
         """Handle /events command"""
+        logger.info(f"Processing /events command for chat_id: {chat_id}")
         
-        # List of upcoming events
-        events = [
-            "Python Meetup - January 15, 2024",
-            "Web Development Workshop - January 20, 2024", 
-            "DevOps Conference - January 25, 2024",
-            "AI & Machine Learning - January 30, 2024"
-        ]
-        
-        # Create buttons for each event
-        keyboard = []
-        for i, event in enumerate(events):
-            keyboard.append([InlineKeyboardButton(
-                event, 
-                callback_data=f"register_event_{i}"
-            )])
-        
-        reply_markup = InlineKeyboardMarkup(keyboard)
-        
-        message_text = "📅 Here are the upcoming events:"
-        
-        await self.bot.send_message(
-            chat_id, 
-            message_text,
-            reply_markup=reply_markup
-        )
+        try:
+            # Fetch real events from API
+            events_data = await self._get_events_list(limit=10)
+            
+            if not events_data:
+                await self.bot.send_message(chat_id, "❌ Error getting events list")
+                return
+            
+            events = events_data.get('events', [])
+            
+            if not events:
+                await self.bot.send_message(chat_id, "📝 No events available")
+                return
+            
+            # Create buttons for each event
+            keyboard = []
+            for i, event in enumerate(events):
+                event_name = event.get('name', 'Unnamed Event')
+                event_time = event.get('event_time', '')
+                event_type = event.get('type_name', '')
+                
+                # Format event display text
+                if event_time:
+                    try:
+                        from datetime import datetime
+                        event_date = datetime.fromisoformat(event_time.replace('Z', '+00:00'))
+                        formatted_time = event_date.strftime('%Y-%m-%d %H:%M')
+                        display_text = f"{event_name} - {formatted_time}"
+                    except:
+                        display_text = f"{event_name} - {event_time}"
+                else:
+                    display_text = event_name
+                
+                # Add event type if available
+                if event_type:
+                    display_text += f" ({event_type})"
+                
+                # Truncate if too long for button
+                if len(display_text) > 60:
+                    display_text = display_text[:57] + "..."
+                
+                keyboard.append([InlineKeyboardButton(
+                    display_text, 
+                    callback_data=f"register_event_{event.get('id', i)}"
+                )])
+            
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            message_text = f"📅 Here are the upcoming events ({len(events)} total):"
+            
+            await self.bot.send_message(
+                chat_id, 
+                message_text,
+                reply_markup=reply_markup
+            )
+            logger.info(f"Events list sent for chat_id: {chat_id}")
+            
+        except Exception as e:
+            logger.error(f"Error in _handle_events: {e}")
+            await self.bot.send_message(chat_id, "❌ An error occurred while getting events")
     
     async def _handle_get_users(self, chat_id):
         """Handle /getUsers command"""
@@ -193,23 +229,40 @@ This message should only come once."""
         
         # Handle event registration
         if callback_data.startswith('register_event_'):
-            event_index = int(callback_data.split('_')[-1])
+            event_id = int(callback_data.split('_')[-1])
             
-            # Event list (should match what's in _handle_events)
-            events = [
-                "Python Meetup - January 15, 2024",
-                "Web Development Workshop - January 20, 2024", 
-                "DevOps Conference - January 25, 2024",
-                "AI & Machine Learning - January 30, 2024"
-            ]
-            
-            if 0 <= event_index < len(events):
-                event_name = events[event_index]
-                response_text = f"✅ You have registered for event {event_name}"
-            else:
-                response_text = "❌ Error: event not found"
-            
-            await self.bot.send_message(chat_id, response_text)
+            try:
+                # Get event details from API
+                event_data = await self._get_event_by_id(event_id)
+                
+                if event_data:
+                    event_name = event_data.get('name', 'Unnamed Event')
+                    event_time = event_data.get('event_time', '')
+                    event_type = event_data.get('type_name', '')
+                    
+                    # Format event info
+                    event_info = event_name
+                    if event_time:
+                        try:
+                            from datetime import datetime
+                            event_date = datetime.fromisoformat(event_time.replace('Z', '+00:00'))
+                            formatted_time = event_date.strftime('%Y-%m-%d %H:%M')
+                            event_info += f" ({formatted_time})"
+                        except:
+                            event_info += f" ({event_time})"
+                    
+                    if event_type:
+                        event_info += f" - {event_type}"
+                    
+                    response_text = f"✅ You have registered for event: {event_info}"
+                else:
+                    response_text = "❌ Error: event not found"
+                
+                await self.bot.send_message(chat_id, response_text)
+                
+            except Exception as e:
+                logger.error(f"Error handling event registration: {e}")
+                await self.bot.send_message(chat_id, "❌ Error processing event registration")
         
         # Answer callback query (remove "loading" from button)
         await self.bot.answer_callback_query(callback_query.get('id'))
@@ -287,4 +340,36 @@ This message should only come once."""
                 
         except Exception as e:
             logger.error(f"Error getting user list: {e}")
+            return None
+    
+    async def _get_events_list(self, limit=10):
+        """Get events list"""
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(f"{self.api_base_url}/events/?per_page={limit}", timeout=5) as response:
+                    if response.status == 200:
+                        return await response.json()
+                    else:
+                        error_text = await response.text()
+                        logger.error(f"Error getting events list: {error_text}")
+                        return None
+                
+        except Exception as e:
+            logger.error(f"Error getting events list: {e}")
+            return None
+    
+    async def _get_event_by_id(self, event_id):
+        """Get event by ID"""
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(f"{self.api_base_url}/events/{event_id}", timeout=5) as response:
+                    if response.status == 200:
+                        return await response.json()
+                    else:
+                        error_text = await response.text()
+                        logger.error(f"Error getting event {event_id}: {error_text}")
+                        return None
+                
+        except Exception as e:
+            logger.error(f"Error getting event {event_id}: {e}")
             return None
