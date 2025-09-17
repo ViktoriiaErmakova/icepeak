@@ -16,10 +16,10 @@ build_flask:
   image: python:3.11
   script:
     - pip install --upgrade pip
-    - pip install -r flask-app/requirements.txt
+    - pip install -r requirements.txt
   artifacts:
     paths:
-      - flask-app/__pycache__/
+      - __pycache__/
 
 # --------------------------
 # Билд Next.js
