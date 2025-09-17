@@ -9,7 +9,7 @@ from config import Config
 
 class AIService:
     def __init__(self):
-        openai.api_key = Config.OPENAI_API_KEY
+        self.client = openai.OpenAI(api_key=Config.OPENAI_API_KEY)
 
     def generate_event_analysis(self, event_types: List[Dict[str, Any]]) -> str:
         """
@@ -19,13 +19,13 @@ class AIService:
         prompt = f"What do you think about these event types: {event_types_text}? Please provide insights and suggestions for topics that would be relevant for events of these types."
 
         try:
-            response = openai.ChatCompletion.create(
+            response = self.client.chat.completions.create(
                 model="gpt-5",
                 messages=[
                     {"role": "system", "content": "You are an expert event planner and technology consultant. Provide insightful analysis and relevant topic suggestions for event types."},
                     {"role": "user", "content": prompt}
                 ],
-                max_completion_tokens=1000
+                max_completion_tokens=2000
             )
             return response.choices[0].message.content
         except Exception as e:
@@ -40,13 +40,13 @@ class AIService:
         prompt = f"Based on the event '{event_name}' and these event types: {event_types_text}, suggest 3-5 relevant topics that would be appropriate for this event. Return only the topic names as a JSON array."
 
         try:
-            response = openai.ChatCompletion.create(
+            response = self.client.chat.completions.create(
                 model="gpt-5",
                 messages=[
                     {"role": "system", "content": "You are an expert event planner. Suggest relevant topics for events. Return only a JSON array of topic names."},
                     {"role": "user", "content": prompt}
                 ],
-                max_completion_tokens=500
+                max_completion_tokens=2000
             )
 
             # Try to parse the response as JSON
@@ -90,13 +90,13 @@ class AIService:
         """
 
         try:
-            response = openai.ChatCompletion.create(
+            response = self.client.chat.completions.create(
                 model="gpt-5",
                 messages=[
                     {"role": "system", "content": "You are an expert event planner and technology consultant. Provide comprehensive event insights in JSON format."},
                     {"role": "user", "content": prompt}
                 ],
-                max_completion_tokens=800
+                max_completion_tokens=2000
             )
 
             content = response.choices[0].message.content.strip()
@@ -130,6 +130,64 @@ class AIService:
                     "audience": "Tech professionals and enthusiasts",
                     "discussion_points": ["Latest trends", "Best practices", "Future outlook", "Industry insights"]
                 }
+
+    def generate_personality_question(self, topic: str, question_number: int, previous_answers: List[str]) -> str:
+        """
+        Generate a follow-up question for personality investigation
+        """
+        if question_number == 1:
+            # First question - general about the topic
+            prompt = f"Generate one open-ended question about '{topic}' for personality investigation. Question must be ≤11 words, no suggested answers, general and engaging."
+        elif question_number == 2:
+            # Second question - based on first answer
+            first_answer = previous_answers[0] if previous_answers else ""
+            prompt = f"Generate one follow-up question about '{topic}' based on this answer: '{first_answer}'. Question must be ≤11 words, no suggested answers, more specific and personal."
+        else:
+            # Third question - based on previous answers
+            answers_text = " | ".join(previous_answers)
+            prompt = f"Generate one final follow-up question about '{topic}' based on these answers: '{answers_text}'. Question must be ≤11 words, no suggested answers, deep and personal."
+
+        try:
+            response = self.client.chat.completions.create(
+                model="gpt-5",
+                messages=[
+                    {"role": "system", "content": "You are a professional psychologist conducting personality interviews. Generate engaging, open-ended questions that reveal personality traits. Keep questions short, personal, and thought-provoking."},
+                    {"role": "user", "content": prompt}
+                ],
+                max_completion_tokens=2000
+            )
+            result = response.choices[0].message.content.strip()
+            return result
+        except Exception as e:
+            # Fallback questions
+            fallback_questions = {
+                1: f"What draws you to {topic.lower()}?",
+                2: f"How does {topic.lower()} shape your daily life?",
+                3: f"What's your most memorable {topic.lower()} experience?"
+            }
+            return fallback_questions.get(question_number, f"Tell me about {topic.lower()}.")
+
+    def generate_topic_description(self, topic: str, answers: List[str]) -> str:
+        """
+        Generate a short personality description based on answers for a topic
+        """
+        answers_text = " | ".join(answers)
+        prompt = f"Based on these answers about '{topic}': '{answers_text}', write one short personality description (2-3 sentences) that captures their character and interests in this area. Be insightful and personal."
+
+        try:
+            response = self.client.chat.completions.create(
+                model="gpt-5",
+                messages=[
+                    {"role": "system", "content": "You are a professional psychologist analyzing personality traits. Write concise, insightful descriptions that capture someone's character and interests based on their responses."},
+                    {"role": "user", "content": prompt}
+                ],
+                max_completion_tokens=2000
+            )
+            result = response.choices[0].message.content.strip()
+            return result
+        except Exception as e:
+            # Fallback description
+            return f"This person shows genuine interest in {topic.lower()}, with responses that reflect their personal connection to this area."
 
 # Global instance
 ai_service = AIService()

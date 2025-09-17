@@ -40,7 +40,8 @@ def get_users():
             'status': user.status,
             'dialog_id': user.dialog_id,
             'linkedin_url': user.linkedin_url,
-            'interests': user.interests
+            'interests': user.interests,
+            'topic_descriptions': user.topic_descriptions
         } for user in users.items],
         'total': users.total,
         'pages': users.pages,
@@ -71,7 +72,8 @@ def get_user(user_id):
         'status': user.status,
         'dialog_id': user.dialog_id,
         'linkedin_url': user.linkedin_url,
-        'interests': user.interests
+        'interests': user.interests,
+        'topic_descriptions': user.topic_descriptions
     })
 
 @user_bp.route("/", methods=["POST"])
@@ -127,7 +129,8 @@ def create_user():
             status=data.get('status'),
             dialog_id=data.get('dialog_id'),
             linkedin_url=data.get('linkedin_url'),
-            interests=data.get('interests')
+            interests=data.get('interests'),
+            topic_descriptions=data.get('topic_descriptions')
         )
         
         db.session.add(user)
@@ -142,7 +145,8 @@ def create_user():
                 'status': user.status,
                 'dialog_id': user.dialog_id,
                 'linkedin_url': user.linkedin_url,
-                'interests': user.interests
+                'interests': user.interests,
+                'topic_descriptions': user.topic_descriptions
             }
         }), 201
         
@@ -218,6 +222,9 @@ def update_user(user_id):
         if 'interests' in data:
             user.interests = data['interests']
         
+        if 'topic_descriptions' in data:
+            user.topic_descriptions = data['topic_descriptions']
+        
         db.session.commit()
         
         return jsonify({
@@ -229,7 +236,8 @@ def update_user(user_id):
                 'status': user.status,
                 'dialog_id': user.dialog_id,
                 'linkedin_url': user.linkedin_url,
-                'interests': user.interests
+                'interests': user.interests,
+                'topic_descriptions': user.topic_descriptions
             }
         })
         

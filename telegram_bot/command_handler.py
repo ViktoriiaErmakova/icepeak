@@ -14,6 +14,9 @@ class CommandHandler:
         # User selected interests (temporary storage)
         self.user_selected_interests = {}
         
+        # OpenAI questioning tracking
+        self.user_question_tracking = {}
+        
         # Available interest categories
         self.interest_categories = [
             "Job and professional field",
@@ -36,6 +39,7 @@ class CommandHandler:
         """Handles commands"""
         command = command.lower().strip()
         logger.info(f"Received command: '{command}' from chat_id: {chat_id}")
+        logger.info(f"Command comparison: '{command}' == '/test_users' -> {command == '/test_users'}")
         
         if command == '/start':
             await self._handle_start(chat_id, user)
@@ -47,6 +51,10 @@ class CommandHandler:
             await self._handle_get_users(chat_id)
         elif command == '/test':
             await self._handle_test(chat_id)
+        elif command == '/test_users':
+            logger.info(f"TEST_USERS COMMAND DETECTED for chat_id: {chat_id}")
+            await self.bot.send_message(chat_id, "🧪 TEST_USERS command received! Fetching user data...")
+            await self._handle_test_users(chat_id)
         else:
             logger.warning(f"Unknown command: '{command}'")
             await self.bot.send_message(
@@ -98,6 +106,7 @@ To get started, use /events"""
 /events - Show list of events
 /getUsers - Show list of users
 /test - Test command
+/test_users - Show all users by events with complete data
 /help - Show this help
 
 To get the list of events, use /events"""
@@ -128,6 +137,73 @@ This message should only come once."""
             logger.info(f"Test message sent for chat_id: {chat_id}")
         except Exception as e:
             logger.error(f"Error sending test message: {e}")
+    
+    async def _handle_test_users(self, chat_id):
+        """Handle /test_users command - show all users data"""
+        logger.info(f"Processing /test_users command for chat_id: {chat_id}")
+        
+        try:
+            # Get all users
+            users_data = await self._get_all_users()
+            
+            if not users_data:
+                await self.bot.send_message(chat_id, "❌ No users found.")
+                return
+            
+            # Build simple response
+            response_parts = []
+            response_parts.append("🧪 **TEST: All Users Data**\n")
+            response_parts.append(f"Found {len(users_data)} users:\n")
+            
+            for i, user in enumerate(users_data):
+                try:
+                    user_id = user.get('id', 'N/A')
+                    user_name = user.get('name') or 'No name'
+                    user_login = user.get('login') or 'No login'
+                    user_linkedin = user.get('linkedin_url') or 'Not provided'
+                    user_interests = user.get('interests') or []
+                    user_descriptions = user.get('topic_descriptions') or {}
+                    
+                    # Handle null values properly
+                    if user_interests is None:
+                        user_interests = []
+                    if user_descriptions is None:
+                        user_descriptions = {}
+                    
+                    response_parts.append(f"**User {user_id}:**")
+                    response_parts.append(f"  Name: {user_name}")
+                    response_parts.append(f"  Login: {user_login}")
+                    response_parts.append(f"  LinkedIn: {user_linkedin}")
+                    response_parts.append(f"  Interests: {user_interests}")
+                    response_parts.append(f"  Descriptions: {user_descriptions}")
+                    response_parts.append("")
+                except Exception as e:
+                    logger.error(f"Error processing user {i}: {e}")
+                    response_parts.append(f"**User {i}:** Error processing user data: {str(e)}")
+                    response_parts.append("")
+            
+            # Send the response
+            full_response = "\n".join(response_parts)
+            
+            logger.info(f"Test users response length: {len(full_response)}")
+            logger.info(f"Test users response preview: {full_response[:200]}...")
+            
+            if len(full_response) > 4000:  # Telegram message limit
+                # Send in chunks
+                chunk_size = 3500
+                for i in range(0, len(full_response), chunk_size):
+                    chunk = full_response[i:i+chunk_size]
+                    if i + chunk_size < len(full_response):
+                        chunk += "\n\n... (continued in next message)"
+                    await self.bot.send_message(chat_id, chunk)
+            else:
+                await self.bot.send_message(chat_id, full_response)
+            
+            logger.info(f"Test users data sent for chat_id: {chat_id}")
+            
+        except Exception as e:
+            logger.error(f"Error in test_users command: {e}")
+            await self.bot.send_message(chat_id, f"❌ Error retrieving test data: {str(e)}")
     
     async def _handle_events(self, chat_id, user):
         """Handle /events command"""
@@ -317,6 +393,14 @@ This message should only come once."""
     
     async def _handle_text_message(self, chat_id, text, user):
         """Handle regular text messages"""
+        logger.info(f"Received text message: '{text}' from chat_id: {chat_id}")
+        
+        # Check if this is a command
+        if text.startswith('/'):
+            logger.info(f"Text message starts with /, treating as command: {text}")
+            await self._handle_command(chat_id, text, user)
+            return
+        
         # Check if user is in name entry state
         user_state = self.user_states.get(str(chat_id))
         
@@ -326,6 +410,9 @@ This message should only come once."""
         elif user_state == 'entering_linkedin':
             # User is entering their LinkedIn URL
             await self._handle_linkedin_input(chat_id, text, user)
+        elif user_state == 'openai_questioning':
+            # User is answering OpenAI questions
+            await self._handle_openai_answer(chat_id, text)
         else:
             # Regular text message
             response = f"You wrote: {text}\n\nUse /help for command list."
@@ -432,6 +519,36 @@ This message should only come once."""
         except Exception as e:
             logger.error(f"Error getting event {event_id}: {e}")
             return None
+    
+    async def _get_all_users(self):
+        """Get all users from API"""
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(f"{self.api_base_url}/users/?per_page=100", timeout=5) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        return data.get('users', [])
+                    else:
+                        logger.error(f"Error getting users: {response.status}")
+                        return []
+        except Exception as e:
+            logger.error(f"Error fetching users: {e}")
+            return []
+    
+    async def _get_all_participants(self):
+        """Get all participants from API"""
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(f"{self.api_base_url}/participants/", timeout=5) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        return data.get('participants', [])
+                    else:
+                        logger.error(f"Error getting participants: {response.status}")
+                        return []
+        except Exception as e:
+            logger.error(f"Error fetching participants: {e}")
+            return []
     
     async def _add_user_to_event(self, user_id, event_id):
         """Add user as participant to event"""
@@ -727,7 +844,7 @@ This message should only come once."""
             await self.bot.send_message(chat_id, "❌ Error processing interest selection. Please try again.")
     
     async def _finish_interests_selection(self, chat_id):
-        """Finish interests selection and save to database"""
+        """Finish interests selection and start OpenAI questioning"""
         try:
             chat_id_str = str(chat_id)
             selected_interests = self.user_selected_interests.get(chat_id_str, [])
@@ -748,21 +865,11 @@ This message should only come once."""
                 if chat_id_str in self.user_selected_interests:
                     del self.user_selected_interests[chat_id_str]
                 
-                # Clear user state
-                await self._clear_user_state(chat_id)
+                # Initialize question tracking
+                await self._initialize_question_tracking(chat_id, selected_interests)
                 
-                # Send completion message
-                interests_text = "\n".join([f"• {interest}" for interest in selected_interests])
-                await self.bot.send_message(
-                    chat_id,
-                    f"🎉 Perfect! Your interests have been saved.\n\n"
-                    f"📋 Your selected interests:\n{interests_text}\n\n"
-                    f"✅ You are now fully registered for the event!\n\n"
-                    f"Your complete profile:\n"
-                    f"• Name: {await self._get_user_name(chat_id)}\n"
-                    f"• LinkedIn: {await self._get_user_linkedin(chat_id)}\n"
-                    f"• Interests: {len(selected_interests)} categories selected"
-                )
+                # Start OpenAI questioning process
+                await self._start_openai_questioning(chat_id)
             else:
                 await self.bot.send_message(chat_id, "❌ Error saving your interests. Please try again or contact support.")
                 
@@ -812,3 +919,212 @@ This message should only come once."""
         except Exception as e:
             logger.error(f"Error getting user LinkedIn: {e}")
             return 'Not provided'
+    
+    async def _initialize_question_tracking(self, chat_id, selected_interests):
+        """Initialize question tracking for OpenAI questioning"""
+        try:
+            from ai_integration.ai_service import ai_service
+            
+            chat_id_str = str(chat_id)
+            
+            # Initialize tracking structure
+            self.user_question_tracking[chat_id_str] = {
+                'current_topic_index': 0,
+                'current_question_number': 1,
+                'topics': selected_interests,
+                'answers': {},  # topic -> [answer1, answer2, answer3]
+                'descriptions': {}  # topic -> description
+            }
+            
+            # Set state to OpenAI questioning
+            await self._set_user_state(chat_id, 'openai_questioning')
+            
+            logger.info(f"Initialized question tracking for chat_id {chat_id} with {len(selected_interests)} topics")
+            
+        except Exception as e:
+            logger.error(f"Error initializing question tracking: {e}")
+    
+    async def _start_openai_questioning(self, chat_id):
+        """Start the OpenAI questioning process"""
+        try:
+            from ai_integration.ai_service import ai_service
+            
+            chat_id_str = str(chat_id)
+            tracking = self.user_question_tracking.get(chat_id_str)
+            
+            if not tracking:
+                await self.bot.send_message(chat_id, "❌ Error: Question tracking not initialized.")
+                return
+            
+            current_topic = tracking['topics'][tracking['current_topic_index']]
+            question_number = tracking['current_question_number']
+            
+            # Generate question using OpenAI
+            previous_answers = tracking['answers'].get(current_topic, [])
+            question = ai_service.generate_personality_question(current_topic, question_number, previous_answers)
+            
+            # Send question to user
+            await self.bot.send_message(
+                chat_id,
+                f"🎯 **Question {question_number}/3 about {current_topic}:**\n\n"
+                f"{question}\n\n"
+                f"Please share your thoughts..."
+            )
+            
+            logger.info(f"Sent question {question_number} for topic '{current_topic}' to chat_id {chat_id}")
+            
+        except Exception as e:
+            logger.error(f"Error starting OpenAI questioning: {e}")
+            await self.bot.send_message(chat_id, "❌ Error generating question. Please try again.")
+    
+    async def _handle_openai_answer(self, chat_id, answer_text):
+        """Handle answer to OpenAI question"""
+        try:
+            from ai_integration.ai_service import ai_service
+            
+            chat_id_str = str(chat_id)
+            tracking = self.user_question_tracking.get(chat_id_str)
+            
+            if not tracking:
+                await self.bot.send_message(chat_id, "❌ Error: Question tracking not found.")
+                return
+            
+            current_topic = tracking['topics'][tracking['current_topic_index']]
+            question_number = tracking['current_question_number']
+            
+            # Store the answer
+            if current_topic not in tracking['answers']:
+                tracking['answers'][current_topic] = []
+            tracking['answers'][current_topic].append(answer_text.strip())
+            
+            # Check if we have 3 answers for this topic
+            if len(tracking['answers'][current_topic]) >= 3:
+                # Generate description for this topic
+                await self._generate_topic_description(chat_id, current_topic)
+                
+                # Move to next topic
+                tracking['current_topic_index'] += 1
+                tracking['current_question_number'] = 1
+                
+                # Check if we've completed all topics
+                if tracking['current_topic_index'] >= len(tracking['topics']):
+                    await self._finish_openai_questioning(chat_id)
+                else:
+                    # Start next topic
+                    await self._start_openai_questioning(chat_id)
+            else:
+                # Ask next question for same topic
+                tracking['current_question_number'] += 1
+                await self._start_openai_questioning(chat_id)
+                
+        except Exception as e:
+            logger.error(f"Error handling OpenAI answer: {e}")
+            await self.bot.send_message(chat_id, "❌ Error processing your answer. Please try again.")
+    
+    async def _generate_topic_description(self, chat_id, topic):
+        """Generate description for completed topic"""
+        try:
+            from ai_integration.ai_service import ai_service
+            
+            chat_id_str = str(chat_id)
+            tracking = self.user_question_tracking.get(chat_id_str)
+            
+            if not tracking or topic not in tracking['answers']:
+                return
+            
+            answers = tracking['answers'][topic]
+            
+            # Generate description using OpenAI
+            description = ai_service.generate_topic_description(topic, answers)
+            
+            # Store description
+            tracking['descriptions'][topic] = description
+            
+            logger.info(f"Generated description for topic '{topic}' for chat_id {chat_id}")
+            
+        except Exception as e:
+            logger.error(f"Error generating topic description: {e}")
+    
+    async def _finish_openai_questioning(self, chat_id):
+        """Finish OpenAI questioning and save results"""
+        try:
+            chat_id_str = str(chat_id)
+            tracking = self.user_question_tracking.get(chat_id_str)
+            
+            if not tracking:
+                await self.bot.send_message(chat_id, "❌ Error: Question tracking not found.")
+                return
+            
+            # Prepare topic descriptions for database
+            topic_descriptions = {}
+            for topic in tracking['topics']:
+                if topic in tracking['descriptions']:
+                    topic_descriptions[topic] = tracking['descriptions'][topic]
+                else:
+                    topic_descriptions[topic] = ""  # Empty string for non-selected topics
+            
+            # Save topic descriptions to database
+            success = await self._update_user_topic_descriptions(chat_id, topic_descriptions)
+            
+            if success:
+                # Clear tracking
+                if chat_id_str in self.user_question_tracking:
+                    del self.user_question_tracking[chat_id_str]
+                
+                # Clear user state
+                await self._clear_user_state(chat_id)
+                
+                # Send completion message
+                completed_topics = [topic for topic in tracking['topics'] if topic in tracking['descriptions']]
+                await self.bot.send_message(
+                    chat_id,
+                    f"🎉 **Personality Investigation Complete!**\n\n"
+                    f"✅ We've analyzed your responses for {len(completed_topics)} interest areas.\n\n"
+                    f"📋 **Your Complete Profile:**\n"
+                    f"• Name: {await self._get_user_name(chat_id)}\n"
+                    f"• LinkedIn: {await self._get_user_linkedin(chat_id)}\n"
+                    f"• Interests: {len(completed_topics)} categories analyzed\n"
+                    f"• Personality insights: Generated for each topic\n\n"
+                    f"🎯 **You are now fully registered for the event!**\n\n"
+                    f"Thank you for sharing your thoughts. This information will help us connect you with like-minded people at the event."
+                )
+            else:
+                await self.bot.send_message(chat_id, "❌ Error saving personality insights. Please try again or contact support.")
+                
+        except Exception as e:
+            logger.error(f"Error finishing OpenAI questioning: {e}")
+            await self.bot.send_message(chat_id, "❌ An error occurred while saving your personality insights. Please try again.")
+    
+    async def _update_user_topic_descriptions(self, chat_id, topic_descriptions):
+        """Update user topic descriptions in database"""
+        try:
+            # Get user by dialog_id
+            user = await self._get_user_by_dialog_id(str(chat_id))
+            
+            if not user:
+                logger.error(f"User not found for chat_id: {chat_id}")
+                return False
+            
+            user_id = user['id']
+            
+            # Update user topic descriptions via API
+            update_data = {'topic_descriptions': topic_descriptions}
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.put(
+                    f"{self.api_base_url}/users/{user_id}", 
+                    json=update_data, 
+                    timeout=5
+                ) as response:
+                    if response.status == 200:
+                        result = await response.json()
+                        logger.info(f"User topic descriptions updated for user {user_id}: {result}")
+                        return True
+                    else:
+                        error_text = await response.text()
+                        logger.error(f"Error updating user topic descriptions: {error_text}")
+                        return False
+                
+        except Exception as e:
+            logger.error(f"Error updating user topic descriptions: {e}")
+            return False
