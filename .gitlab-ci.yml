@@ -32,12 +32,15 @@ build_next:
   before_script:
     - cd backoffice-client
   script:
-    - npm ci
+    # Устанавливаем все зависимости, включая devDependencies
+    - npm ci --include=dev
+    # Билдим проект
     - npm run build
   artifacts:
     paths:
       - backoffice-client/.next
       - backoffice-client/node_modules
+
 
 
 # Пример деплоя (зависит от твоей инфраструктуры)
