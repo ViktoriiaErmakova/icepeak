@@ -67,3 +67,129 @@ a {
 .ant-message-error .anticon {
   color: #ff4d4f;
 }
+
+/* Logo Styles */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sidebar-text);
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.logo-icon {
+  font-size: 20px;
+}
+
+.logo-text {
+  color: #1890ff;
+}
+
+/* Menu Styles */
+.sidebar-menu .ant-menu-item {
+  margin: 0;
+  height: 48px;
+  line-height: 48px;
+  padding-left: 24px !important;
+  color: var(--sidebar-text) !important;
+}
+
+.sidebar-menu .ant-menu-item-selected {
+  background-color: var(--sidebar-selected) !important;
+  color: var(--sidebar-hover) !important;
+}
+
+
+/* App Header Styles */
+.app-header {
+  background: var(--header-bg, #1f2937) !important;
+  padding: 0 24px;
+  height: 64px;
+  line-height: 64px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  position: relative;
+  z-index: 999;
+}
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 100%;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+}
+
+/* App Content */
+.app-content {
+  padding: 24px;
+  background: var(--content-bg, #f0f2f5) !important;
+  min-height: calc(100vh - 64px);
+}
+
+/* Custom Sidebar Styles */
+.custom-sidebar {
+  background: var(--sidebar-bg) !important;
+}
+
+/* Menu item colors */
+.custom-sidebar .ant-menu-item,
+.custom-sidebar .ant-menu-submenu-title {
+  color: var(--sidebar-text) !important;
+  border-radius: 6px !important;
+  margin: 2px 8px !important;
+  width: calc(100% - 16px) !important;
+}
+
+.custom-sidebar .ant-menu-item:hover,
+.custom-sidebar .ant-menu-submenu-title:hover {
+  background-color: var(--sidebar-selected) !important;
+  color: var(--sidebar-hover) !important;
+}
+
+.custom-sidebar .ant-menu-item-selected {
+  background-color: var(--sidebar-selected) !important;
+  color: var(--sidebar-hover) !important;
+}
+
+.custom-sidebar .ant-menu-item-selected::after {
+  display: none;
+}
+
+/* Submenu styles */
+.custom-sidebar .ant-menu-submenu-open > .ant-menu-submenu-title {
+  color: var(--sidebar-hover) !important;
+}
+
+.custom-sidebar .ant-menu-sub {
+  background: transparent !important;
+}
+
+.custom-sidebar .ant-menu-sub .ant-menu-item {
+  padding-left: 48px !important;
+  color: var(--sidebar-text-secondary) !important;
+  font-size: 14px;
+}
+
+.custom-sidebar .ant-menu-sub .ant-menu-item:hover {
+  color: var(--sidebar-hover) !important;
+}
+
+.custom-sidebar .ant-menu-sub .ant-menu-item-selected {
+  background-color: var(--sidebar-selected) !important;
+  color: var(--sidebar-hover) !important;
+}
+
+/* Sidebar menu container */
+.custom-sidebar .sidebar-menu {
+  padding: 8px 0;
+}

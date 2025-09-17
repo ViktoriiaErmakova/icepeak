@@ -1,35 +1,33 @@
 /* Light Theme */
 [data-theme="light"] {
-  --sidebar-bg: #001529;
-  --sidebar-text: #ffffff;
-  --sidebar-border: #303030;
-  --sidebar-hover: #1890ff;
+  --sidebar-bg: #ffffff;
+  --header-bg: #1f2937;
+  --sidebar-text: #374151;
+  --sidebar-text-secondary: #6b7280;
+  --sidebar-border: #e5e7eb;
+  --sidebar-hover: #3b82f6;
+  --sidebar-selected: #eff6ff;
 
-  --content-bg: #ffffff;
+  --content-bg: #f0f2f5;
   --content-text: #000000;
   --card-bg: #ffffff;
   --card-border: #d9d9d9;
-
-  --breadcrumb-bg: #fafafa;
-  --breadcrumb-text: #000000;
-  --breadcrumb-link: #070000;
 }
 
 /* Dark Theme */
 [data-theme="dark"] {
-  --sidebar-bg: #141414;
+  --sidebar-bg: #1f2937;
+  --header-bg: #111827;
   --sidebar-text: #ffffff;
-  --sidebar-border: #434343;
-  --sidebar-hover: #1890ff;
+  --sidebar-text-secondary: #d1d5db;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-hover: #3b82f6;
+  --sidebar-selected: rgba(59, 130, 246, 0.1);
 
-  --content-bg: #141414;
+  --content-bg: #111827;
   --content-text: #ffffff;
-  --card-bg: #1f1f1f;
-  --card-border: #434343;
-
-  --breadcrumb-bg: #262626;
-  --breadcrumb-text: #ffffff;
-  --breadcrumb-link: #ffffff;
+  --card-bg: #1f2937;
+  --card-border: #374151;
 }
 
 /* Sidebar Styles */
@@ -80,28 +78,6 @@
   border: 1px solid var(--card-border);
 }
 
-/* Header */
-.header-wrapper {
-  background-color: var(--breadcrumb-bg);
-  padding: 12px 24px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--card-border);
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-/* Breadcrumbs */
-.breadcrumbs-wrapper {
-  background-color: var(--breadcrumb-bg);
-  padding: 12px 24px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--card-border);
-  height: 64px;
-  display: flex;
-  align-items: center;
-}
 
 /* Text Colors */
 .content-wrapper {
@@ -150,35 +126,6 @@
   color: var(--content-text) !important;
 }
 
-.breadcrumbs-wrapper .ant-breadcrumb {
-  color: var(--breadcrumb-text);
-}
-
-.breadcrumbs-wrapper .ant-breadcrumb a {
-  color: var(--breadcrumb-link);
-}
-
-.breadcrumbs-wrapper .ant-breadcrumb a:hover {
-  color: var(--breadcrumb-link);
-  opacity: 0.8;
-}
-
-/* Breadcrumb specific styles */
-.ant-breadcrumb {
-  color: var(--breadcrumb-text) !important;
-}
-
-.ant-breadcrumb span {
-  color: var(--breadcrumb-text) !important;
-}
-
-.ant-breadcrumb .ant-breadcrumb-link {
-  color: var(--breadcrumb-link) !important;
-}
-
-.ant-breadcrumb .ant-breadcrumb-separator {
-  color: var(--breadcrumb-text) !important;
-}
 
 /* Login page text colors */
 .login-page .ant-card {

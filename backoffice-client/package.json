@@ -12,6 +12,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@ant-design/charts": "^2.2.1",
     "@ant-design/icons": "^6.0.2",
     "@hookform/resolvers": "^5.2.2",
     "antd": "^5.27.3",

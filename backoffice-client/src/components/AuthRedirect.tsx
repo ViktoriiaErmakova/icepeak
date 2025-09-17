@@ -9,9 +9,7 @@ export default function AuthRedirect() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (isAuthenticated && pathname === '/') {
-      router.replace('/event');
-    }
+    // Редирект убран - '/' теперь ведет на дашборд
   }, [isAuthenticated, pathname, router]);
 
   return null;
