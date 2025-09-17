@@ -3,26 +3,27 @@ stages:
   - deploy
 
 variables:
-  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   NODE_ENV: production
+  DEPLOY_SERVER: "user@158.160.15.126"
+  DEPLOY_PATH: "/home/user/project"
+  SSH_KEY: "$SSH_PRIVATE_KEY"  # нужно добавить в GitLab CI/CD
 
-cache:
-  paths:
-    - .cache/pip
-    - backoffice-client/.next/cache
-    - backoffice-client/node_modules
-
+# --------------------------
+# Билд Flask
+# --------------------------
 build_flask:
   stage: build
   image: python:3.11
   script:
     - pip install --upgrade pip
-    - pip install -r requirements.txt
+    - pip install -r flask-app/requirements.txt
   artifacts:
     paths:
-      - venv/
-      - __pycache__/
+      - flask-app/__pycache__/
 
+# --------------------------
+# Билд Next.js
+# --------------------------
 build_next:
   stage: build
   image: node:18
@@ -35,34 +36,40 @@ build_next:
     paths:
       - backoffice-client/.next
 
+# --------------------------
+# Деплой на сервер без Docker
+# --------------------------
 deploy:
   stage: deploy
-  image: docker:24
-  services:
-    - docker:24-dind
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
-    DEPLOY_SERVER: "user@your_server_ip"
-    DEPLOY_PATH: "/home/user/project"
+  image: alpine:latest
+  before_script:
+    # Настройка SSH
+    - apk add --no-cache openssh
+    - mkdir -p ~/.ssh
+    - echo "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-keyscan -H 158.160.15.126 >> ~/.ssh/known_hosts
   script:
-    # Логинимся в GitLab Registry
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
+    # Создание директории на сервере
+    - ssh $DEPLOY_SERVER "mkdir -p $DEPLOY_PATH"
 
-    # Сборка и пуш Docker образов
-    - docker build -t $CI_REGISTRY_IMAGE/flask-app:latest .
-    - docker push $CI_REGISTRY_IMAGE/flask-app:latest
-    - docker build -t $CI_REGISTRY_IMAGE/backoffice-client:latest ./backoffice-client
-    - docker push $CI_REGISTRY_IMAGE/backoffice-client:latest
+    # Копируем Flask и Next.js на сервер
+    - scp -r flask-app $DEPLOY_SERVER:$DEPLOY_PATH/
+    - scp -r backoffice-client $DEPLOY_SERVER:$DEPLOY_PATH/
 
-    # Копируем docker-compose.yml на сервер
-    - scp docker-compose.yml $DEPLOY_SERVER:$DEPLOY_PATH/docker-compose.yml
-
-    # Поднимаем контейнеры на сервере
+    # Установка зависимостей и запуск Flask и Next.js
     - ssh $DEPLOY_SERVER "
-        cd $DEPLOY_PATH &&
-        docker-compose pull &&
-        docker-compose up -d
+        cd $DEPLOY_PATH/flask-app &&
+        python3 -m venv venv &&
+        source venv/bin/activate &&
+        pip install --upgrade pip &&
+        pip install -r requirements.txt &&
+        nohup flask run --host=0.0.0.0 --port=5003 > flask.log 2>&1 &
+
+        cd $DEPLOY_PATH/backoffice-client &&
+        npm ci --include=dev &&
+        npm run build &&
+        nohup npm start > next.log 2>&1 &
       "
   only:
     - main
