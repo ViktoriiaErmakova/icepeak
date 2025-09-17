@@ -39,9 +39,10 @@ def get_users():
             'name': user.name,
             'status': user.status,
             'dialog_id': user.dialog_id,
-            'linkedin_url': user.linkedin_url,
-            'interests': user.interests,
-            'topic_descriptions': user.topic_descriptions
+                   'linkedin_url': user.linkedin_url,
+                   'interests': user.interests,
+                   'topic_descriptions': user.topic_descriptions,
+                   'social_media_description': user.social_media_description
         } for user in users.items],
         'total': users.total,
         'pages': users.pages,
@@ -71,9 +72,10 @@ def get_user(user_id):
         'name': user.name,
         'status': user.status,
         'dialog_id': user.dialog_id,
-        'linkedin_url': user.linkedin_url,
-        'interests': user.interests,
-        'topic_descriptions': user.topic_descriptions
+                   'linkedin_url': user.linkedin_url,
+                   'interests': user.interests,
+                   'topic_descriptions': user.topic_descriptions,
+                   'social_media_description': user.social_media_description
     })
 
 @user_bp.route("/", methods=["POST"])
@@ -130,7 +132,8 @@ def create_user():
             dialog_id=data.get('dialog_id'),
             linkedin_url=data.get('linkedin_url'),
             interests=data.get('interests'),
-            topic_descriptions=data.get('topic_descriptions')
+            topic_descriptions=data.get('topic_descriptions'),
+            social_media_description=data.get('social_media_description')
         )
         
         db.session.add(user)
@@ -144,9 +147,10 @@ def create_user():
                 'name': user.name,
                 'status': user.status,
                 'dialog_id': user.dialog_id,
-                'linkedin_url': user.linkedin_url,
-                'interests': user.interests,
-                'topic_descriptions': user.topic_descriptions
+                   'linkedin_url': user.linkedin_url,
+                   'interests': user.interests,
+                   'topic_descriptions': user.topic_descriptions,
+                   'social_media_description': user.social_media_description
             }
         }), 201
         
@@ -225,6 +229,9 @@ def update_user(user_id):
         if 'topic_descriptions' in data:
             user.topic_descriptions = data['topic_descriptions']
         
+        if 'social_media_description' in data:
+            user.social_media_description = data['social_media_description']
+        
         db.session.commit()
         
         return jsonify({
@@ -235,9 +242,10 @@ def update_user(user_id):
                 'name': user.name,
                 'status': user.status,
                 'dialog_id': user.dialog_id,
-                'linkedin_url': user.linkedin_url,
-                'interests': user.interests,
-                'topic_descriptions': user.topic_descriptions
+                   'linkedin_url': user.linkedin_url,
+                   'interests': user.interests,
+                   'topic_descriptions': user.topic_descriptions,
+                   'social_media_description': user.social_media_description
             }
         })
         

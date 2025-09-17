@@ -163,6 +163,7 @@ This message should only come once."""
                     user_linkedin = user.get('linkedin_url') or 'Not provided'
                     user_interests = user.get('interests') or []
                     user_descriptions = user.get('topic_descriptions') or {}
+                    user_social_desc = user.get('social_media_description') or 'Not generated'
                     
                     # Handle null values properly
                     if user_interests is None:
@@ -176,6 +177,7 @@ This message should only come once."""
                     response_parts.append(f"  LinkedIn: {user_linkedin}")
                     response_parts.append(f"  Interests: {user_interests}")
                     response_parts.append(f"  Descriptions: {user_descriptions}")
+                    response_parts.append(f"  Social Media Description: {user_social_desc}")
                     response_parts.append("")
                 except Exception as e:
                     logger.error(f"Error processing user {i}: {e}")
@@ -1067,6 +1069,9 @@ This message should only come once."""
             success = await self._update_user_topic_descriptions(chat_id, topic_descriptions)
             
             if success:
+                # Generate social media description
+                await self._generate_social_media_description(chat_id)
+                
                 # Clear tracking
                 if chat_id_str in self.user_question_tracking:
                     del self.user_question_tracking[chat_id_str]
@@ -1084,7 +1089,8 @@ This message should only come once."""
                     f"• Name: {await self._get_user_name(chat_id)}\n"
                     f"• LinkedIn: {await self._get_user_linkedin(chat_id)}\n"
                     f"• Interests: {len(completed_topics)} categories analyzed\n"
-                    f"• Personality insights: Generated for each topic\n\n"
+                    f"• Personality insights: Generated for each topic\n"
+                    f"• Social media description: Generated\n\n"
                     f"🎯 **You are now fully registered for the event!**\n\n"
                     f"Thank you for sharing your thoughts. This information will help us connect you with like-minded people at the event."
                 )
@@ -1094,6 +1100,83 @@ This message should only come once."""
         except Exception as e:
             logger.error(f"Error finishing OpenAI questioning: {e}")
             await self.bot.send_message(chat_id, "❌ An error occurred while saving your personality insights. Please try again.")
+    
+    async def _generate_social_media_description(self, chat_id):
+        """Generate social media description based on LinkedIn profile data"""
+        try:
+            # Get user data
+            user_data = await self._get_user_data(chat_id)
+            if not user_data:
+                logger.error(f"Could not get user data for chat_id: {chat_id}")
+                return
+            
+            # Get LinkedIn profile data from participant with ID=1
+            linkedin_data = await self._get_linkedin_profile_data()
+            
+            if not linkedin_data:
+                logger.warning(f"No LinkedIn profile data found for participant ID=1")
+                # Use basic user data as fallback
+                linkedin_data = {
+                    'current_position': user_data.get('name', ''),
+                    'competencies': ', '.join(user_data.get('interests', [])),
+                    'interests': user_data.get('interests', [])
+                }
+            
+            # Generate social media description using AI
+            from ai_integration.ai_service import ai_service
+            social_description = ai_service.generate_social_media_description(linkedin_data)
+            
+            # Update user with social media description
+            success = await self._update_user_social_media_description(chat_id, social_description)
+            
+            if success:
+                logger.info(f"Generated social media description for chat_id: {chat_id}")
+            else:
+                logger.error(f"Failed to save social media description for chat_id: {chat_id}")
+                
+        except Exception as e:
+            logger.error(f"Error generating social media description: {e}")
+    
+    async def _get_linkedin_profile_data(self):
+        """Get LinkedIn profile data from participant with ID=1"""
+        try:
+            # This would typically fetch from a LinkedIn API or database
+            # For now, return mock data as specified
+            return {
+                'current_position': 'Senior Software Engineer',
+                'last_job_1': 'Lead Developer at TechCorp',
+                'last_job_2': 'Software Engineer at StartupXYZ',
+                'last_job_3': 'Junior Developer at WebAgency',
+                'competencies': 'Python, JavaScript, React, Node.js, Machine Learning, Team Leadership',
+                'interests': ['Technology', 'Innovation', 'Leadership', 'Machine Learning']
+            }
+        except Exception as e:
+            logger.error(f"Error getting LinkedIn profile data: {e}")
+            return None
+    
+    async def _update_user_social_media_description(self, chat_id, social_description):
+        """Update user's social media description in database"""
+        try:
+            # Get user ID
+            user_data = await self._get_user_data(chat_id)
+            if not user_data:
+                return False
+            
+            user_id = user_data['id']
+            
+            # Update via API
+            async with aiohttp.ClientSession() as session:
+                data = {'social_media_description': social_description}
+                async with session.put(f"{self.api_base_url}/users/{user_id}", json=data, timeout=5) as response:
+                    if response.status == 200:
+                        logger.info(f"Updated social media description for user {user_id}")
+                        return True
+                    else:
+                        logger.error(f"Error updating social media description: {response.status}")
+                        return False
+        except Exception as e:
+            logger.error(f"Error updating social media description: {e}")
+            return False
     
     async def _update_user_topic_descriptions(self, chat_id, topic_descriptions):
         """Update user topic descriptions in database"""

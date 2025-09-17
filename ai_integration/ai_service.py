@@ -20,7 +20,7 @@ class AIService:
 
         try:
             response = self.client.chat.completions.create(
-                model="gpt-5",
+                model="gpt-4",
                 messages=[
                     {"role": "system", "content": "You are an expert event planner and technology consultant. Provide insightful analysis and relevant topic suggestions for event types."},
                     {"role": "user", "content": prompt}
@@ -41,7 +41,7 @@ class AIService:
 
         try:
             response = self.client.chat.completions.create(
-                model="gpt-5",
+                model="gpt-4",
                 messages=[
                     {"role": "system", "content": "You are an expert event planner. Suggest relevant topics for events. Return only a JSON array of topic names."},
                     {"role": "user", "content": prompt}
@@ -91,7 +91,7 @@ class AIService:
 
         try:
             response = self.client.chat.completions.create(
-                model="gpt-5",
+                model="gpt-4",
                 messages=[
                     {"role": "system", "content": "You are an expert event planner and technology consultant. Provide comprehensive event insights in JSON format."},
                     {"role": "user", "content": prompt}
@@ -149,7 +149,7 @@ class AIService:
 
         try:
             response = self.client.chat.completions.create(
-                model="gpt-5",
+                model="gpt-4",
                 messages=[
                     {"role": "system", "content": "You are a professional psychologist conducting personality interviews. Generate engaging, open-ended questions that reveal personality traits. Keep questions short, personal, and thought-provoking."},
                     {"role": "user", "content": prompt}
@@ -172,11 +172,11 @@ class AIService:
         Generate a short personality description based on answers for a topic
         """
         answers_text = " | ".join(answers)
-        prompt = f"Based on these answers about '{topic}': '{answers_text}', write one short personality description (2-3 sentences) that captures their character and interests in this area. Be insightful and personal."
+        prompt = f"Based on these answers about '{topic}': '{answers_text}', exactly three theses, describing the participant’s interests or traits, separated by commas."
 
         try:
             response = self.client.chat.completions.create(
-                model="gpt-5",
+                model="gpt-4",
                 messages=[
                     {"role": "system", "content": "You are a professional psychologist analyzing personality traits. Write concise, insightful descriptions that capture someone's character and interests based on their responses."},
                     {"role": "user", "content": prompt}
@@ -188,6 +188,61 @@ class AIService:
         except Exception as e:
             # Fallback description
             return f"This person shows genuine interest in {topic.lower()}, with responses that reflect their personal connection to this area."
+
+    def generate_social_media_description(self, linkedin_data: Dict[str, Any]) -> str:
+        """
+        Generate a social media description based on LinkedIn profile data
+        """
+        current_position = linkedin_data.get('current_position', '')
+        last_job_1 = linkedin_data.get('last_job_1', '')
+        last_job_2 = linkedin_data.get('last_job_2', '')
+        last_job_3 = linkedin_data.get('last_job_3', '')
+        competencies = linkedin_data.get('competencies', '')
+        interests = linkedin_data.get('interests', [])
+        
+        # Build the prompt
+        prompt_parts = []
+        if current_position:
+            prompt_parts.append(f"Current Position: {current_position}")
+        if last_job_1:
+            prompt_parts.append(f"Recent Role 1: {last_job_1}")
+        if last_job_2:
+            prompt_parts.append(f"Recent Role 2: {last_job_2}")
+        if last_job_3:
+            prompt_parts.append(f"Recent Role 3: {last_job_3}")
+        if competencies:
+            prompt_parts.append(f"Competencies: {competencies}")
+        if interests:
+            interests_text = ", ".join(interests) if isinstance(interests, list) else interests
+            prompt_parts.append(f"Interests: {interests_text}")
+        
+        if not prompt_parts:
+            return "Professional with diverse experience and interests."
+        
+        profile_data = "\n".join(prompt_parts)
+        prompt = f"""Based on this LinkedIn profile data, create a compelling social media description (2-3 sentences) that highlights their professional journey, key competencies, and personality:
+
+{profile_data}
+
+Write a professional yet engaging description that would work well on social media platforms."""
+
+        try:
+            response = self.client.chat.completions.create(
+                model="gpt-4",
+                messages=[
+                    {"role": "system", "content": "You are a professional social media content writer. Create engaging, professional descriptions that highlight someone's career journey, skills, and personality in a way that's perfect for social media profiles."},
+                    {"role": "user", "content": prompt}
+                ],
+                max_completion_tokens=2000
+            )
+            result = response.choices[0].message.content.strip()
+            return result
+        except Exception as e:
+            # Fallback description
+            if current_position:
+                return f"Professional currently working as {current_position}. Passionate about their field with diverse experience and interests."
+            else:
+                return "Experienced professional with a passion for growth and innovation."
 
 # Global instance
 ai_service = AIService()
