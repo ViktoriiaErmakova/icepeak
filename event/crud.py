@@ -1,4 +1,5 @@
 from flask import Blueprint, request, jsonify
+from sqlalchemy import desc
 from models import Event, EventType, EventTopic, Topic, EventPoint
 from extensions import db
 from datetime import datetime
@@ -76,7 +77,7 @@ def get_event(event_id):
     # Get event topics
     topics = db.session.query(Topic).join(EventTopic).filter(
         EventTopic.event_id == event_id
-    ).all()
+    ).order_by(desc(Topic.id)).all()
     
     # Get event points
     points = EventPoint.query.filter_by(event_id=event_id).all()
