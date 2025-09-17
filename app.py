@@ -46,6 +46,9 @@ class IntegratedTelegramBot:
         self.application.add_handler(TGCommandHandler("help", self.handle_help))
         self.application.add_handler(TGCommandHandler("events", self.handle_events))
         self.application.add_handler(TGCommandHandler("getusers", self.handle_get_users))
+        self.application.add_handler(TGCommandHandler("meet", self.handle_meet))
+        self.application.add_handler(TGCommandHandler("debug_user", self.handle_debug_user))
+        self.application.add_handler(TGCommandHandler("test_callback", self.handle_test_callback))
         self.application.add_handler(TGCommandHandler("test", self.handle_test))
 
         # Callback query handler (buttons)
@@ -78,6 +81,24 @@ class IntegratedTelegramBot:
         """Handle /getUsers command"""
         chat_id = update.effective_chat.id
         await self.bot_handler._handle_get_users(chat_id)
+
+    async def handle_meet(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle /meet command"""
+        chat_id = update.effective_chat.id
+        user = update.effective_user.to_dict()
+        await self.bot_handler._handle_meet_person(chat_id, user)
+
+    async def handle_debug_user(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle /debug_user command"""
+        chat_id = update.effective_chat.id
+        user = update.effective_user.to_dict()
+        await self.bot_handler._handle_debug_user(chat_id, user)
+
+    async def handle_test_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle /test_callback command"""
+        chat_id = update.effective_chat.id
+        user = update.effective_user.to_dict()
+        await self.bot_handler._handle_test_callback(chat_id, user)
 
     async def handle_test(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /test command"""

@@ -55,6 +55,12 @@ class CommandHandler:
             logger.info(f"TEST_USERS COMMAND DETECTED for chat_id: {chat_id}")
             await self.bot.send_message(chat_id, "🧪 TEST_USERS command received! Fetching user data...")
             await self._handle_test_users(chat_id)
+        elif command == '/meet':
+            await self._handle_meet_person(chat_id, user)
+        elif command == '/debug_user':
+            await self._handle_debug_user(chat_id, user)
+        elif command == '/test_callback':
+            await self._handle_test_callback(chat_id, user)
         else:
             logger.warning(f"Unknown command: '{command}'")
             await self.bot.send_message(
@@ -78,6 +84,7 @@ class CommandHandler:
 
 📋 Available commands:
 /events - List of events
+/meet - Meet a random person from the community
 /help - Help
 /getUsers - List of users
 
@@ -89,6 +96,7 @@ To get started, use /events"""
 
 📋 Available commands:
 /events - List of events
+/meet - Meet a random person from the community
 /help - Help
 /getUsers - List of users
 
@@ -105,6 +113,7 @@ To get started, use /events"""
 /start - Start working with the bot
 /events - Show list of events
 /getUsers - Show list of users
+/meet - Meet a random person from the community
 /test - Test command
 /test_users - Show all users by events with complete data
 /help - Show this help
@@ -317,6 +326,303 @@ This message should only come once."""
             logger.error(f"Error in _handle_get_users: {e}")
             await self.bot.send_message(chat_id, "❌ An error occurred while getting user list")
     
+    async def _handle_meet_person(self, chat_id, user):
+        """Handle /meet command - suggest meeting a random person"""
+        logger.info(f"Processing /meet command for chat_id: {chat_id}")
+        
+        try:
+            # Get all users from the system
+            users_data = await self._get_all_users()
+            
+            if not users_data or len(users_data) < 2:
+                await self.bot.send_message(chat_id, "❌ Not enough users in the system to suggest a meeting partner.")
+                return
+            
+            # Get current user to exclude them from the random selection
+            # Create or update user if they don't exist
+            current_user = await self._create_or_update_user(user, chat_id)
+            if not current_user:
+                await self.bot.send_message(chat_id, "❌ Error: Could not create user account. Please try again or contact support.")
+                return
+            
+            # Filter out the current user and users without names
+            available_users = [
+                u for u in users_data 
+                if u.get('id') != current_user.get('id') and u.get('name', '').strip()
+            ]
+            
+            if not available_users:
+                await self.bot.send_message(chat_id, "❌ No other users available to meet.")
+                return
+            
+            # Select a random person
+            import random
+            random_person = random.choice(available_users)
+            
+            # Prepare person information
+            person_name = random_person.get('name', 'Unknown')
+            person_login = random_person.get('login', 'No login')
+            person_linkedin = random_person.get('linkedin_url', 'Not provided')
+            person_interests = random_person.get('interests', [])
+            
+            # Format interests display
+            interests_text = ", ".join(person_interests) if person_interests else "Not specified"
+            if len(interests_text) > 100:
+                interests_text = interests_text[:97] + "..."
+            
+            # Create message with person info
+            message_text = f"""🤝 **Would you like to meet this person?**
+
+👤 **Name:** {person_name}
+🔗 **LinkedIn:** {person_linkedin}
+🎯 **Interests:** {interests_text}
+
+This person is also part of the IT Connect community!"""
+
+            # Create inline keyboard with Yes/No buttons
+            keyboard = [
+                [
+                    InlineKeyboardButton("✅ Yes, I'd like to meet them!", callback_data=f"meet_yes_{random_person.get('id')}"),
+                    InlineKeyboardButton("❌ No, suggest someone else", callback_data="meet_no")
+                ]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            await self.bot.send_message(
+                chat_id,
+                message_text,
+                reply_markup=reply_markup
+            )
+            
+            logger.info(f"Suggested meeting with user {random_person.get('id')} ({person_name}) to chat_id {chat_id}")
+            
+        except Exception as e:
+            logger.error(f"Error in _handle_meet_person: {e}")
+            await self.bot.send_message(chat_id, "❌ An error occurred while finding someone to meet.")
+    
+    async def _handle_debug_user(self, chat_id, user):
+        """Debug user creation - temporary command"""
+        try:
+            debug_info = []
+            debug_info.append(f"🔍 **DEBUG USER CREATION**")
+            debug_info.append(f"")
+            debug_info.append(f"**Raw user object:**")
+            debug_info.append(f"```{user}```")
+            debug_info.append(f"")
+            debug_info.append(f"**Chat ID:** {chat_id}")
+            debug_info.append(f"")
+            
+            # Extract user data from callback query
+            telegram_user = {
+                'id': user.get('id'),
+                'first_name': user.get('first_name', ''),
+                'last_name': user.get('last_name', '')
+            }
+            debug_info.append(f"**Extracted user data:**")
+            debug_info.append(f"```{telegram_user}```")
+            debug_info.append(f"")
+            
+            # Check if user ID exists
+            if not telegram_user.get('id'):
+                debug_info.append(f"❌ **ERROR: Missing user ID!**")
+                debug_info.append(f"This is likely the cause of the failure.")
+            else:
+                debug_info.append(f"✅ User ID found: {telegram_user.get('id')}")
+            
+            # Test user creation step by step
+            debug_info.append(f"")
+            debug_info.append(f"**Testing user creation...**")
+            
+            # Check if user already exists
+            existing_user = await self._get_user_by_dialog_id(str(chat_id))
+            if existing_user:
+                debug_info.append(f"✅ User already exists: {existing_user.get('login')}")
+                db_user = existing_user
+            else:
+                debug_info.append(f"ℹ️ User doesn't exist, creating new user...")
+                
+                # Check if user with same telegram ID exists
+                existing_telegram_user = await self._get_user_by_telegram_id(telegram_user.get('id'))
+                if existing_telegram_user:
+                    debug_info.append(f"✅ User with telegram ID exists, updating dialog_id...")
+                    await self._update_user_dialog_id(existing_telegram_user['id'], str(chat_id))
+                    db_user = existing_telegram_user
+                else:
+                    debug_info.append(f"ℹ️ Creating completely new user...")
+                    db_user = await self._create_or_update_user(telegram_user, chat_id)
+            
+            if db_user:
+                debug_info.append(f"")
+                debug_info.append(f"✅ **SUCCESS!**")
+                debug_info.append(f"**User ID:** {db_user.get('id')}")
+                debug_info.append(f"**Login:** {db_user.get('login')}")
+                debug_info.append(f"**Name:** {db_user.get('name')}")
+                debug_info.append(f"**Dialog ID:** {db_user.get('dialog_id')}")
+            else:
+                debug_info.append(f"")
+                debug_info.append(f"❌ **FAILED!**")
+                debug_info.append(f"User creation returned None")
+            
+            # Send debug info
+            debug_text = "\n".join(debug_info)
+            await self.bot.send_message(chat_id, debug_text)
+                
+        except Exception as e:
+            logger.error(f"Error in debug user: {e}")
+            await self.bot.send_message(chat_id, f"❌ Debug error: {str(e)}")
+    
+    async def _handle_test_callback(self, chat_id, user):
+        """Test callback simulation - temporary command"""
+        try:
+            # Simulate the exact same callback data structure
+            callback_data = {
+                'data': 'register_event_18',  # Simulate event registration
+                'message': {'chat': {'id': chat_id}},
+                'from': user,  # This is the same user object
+                'id': 'test_callback_id'
+            }
+            
+            await self.bot.send_message(chat_id, f"🧪 **TESTING CALLBACK SIMULATION**\n\nSimulating event registration callback...")
+            
+            # Call the callback handler directly
+            await self._handle_callback_query(callback_data)
+                
+        except Exception as e:
+            logger.error(f"Error in test callback: {e}")
+            await self.bot.send_message(chat_id, f"❌ Test callback error: {str(e)}")
+    
+    async def _handle_meet_yes(self, chat_id, person_id):
+        """Handle when user wants to meet the suggested person"""
+        try:
+            # Get the person's details
+            person_data = await self._get_user_by_id(person_id)
+            
+            if not person_data:
+                await self.bot.send_message(chat_id, "❌ Sorry, that person is no longer available.")
+                return
+            
+            person_name = person_data.get('name', 'Unknown')
+            person_linkedin = person_data.get('linkedin_url', 'Not provided')
+            
+            # Get current user's name
+            current_user_name = await self._get_user_name(chat_id)
+            
+            # Get current user's event and location information
+            current_event = await self._get_user_current_event(chat_id)
+            location_info = ""
+            
+            if current_event:
+                event_id = current_event.get('event_id')
+                if event_id:
+                    event_points = await self._get_event_points(event_id)
+                    if event_points:
+                        location_info = "\n\n📍 **Event Location Points:**\n"
+                        for point in event_points:
+                            location_info += f"• {point.get('name', 'Unknown location')}\n"
+                    else:
+                        location_info = "\n\n📍 **Event Location:** Location details will be provided at the event."
+                else:
+                    location_info = "\n\n📍 **Event Location:** Please check /events for location details."
+            else:
+                location_info = "\n\n📍 **Event Location:** Please register for an event first using /events to get location details."
+            
+            response_text = f"""🎉 **Great choice!**
+
+You've expressed interest in meeting **{person_name}**!
+
+📋 **Next steps:**
+• Check their LinkedIn profile: {person_linkedin}
+• Look for them at upcoming events
+• Connect with them through the IT Connect community{location_info}
+
+💡 **Tip:** You can use /events to see upcoming events where you might meet them!
+
+Would you like to meet someone else? Use /meet again!"""
+
+            await self.bot.send_message(chat_id, response_text)
+            
+            logger.info(f"User {chat_id} expressed interest in meeting user {person_id} ({person_name})")
+            
+        except Exception as e:
+            logger.error(f"Error in _handle_meet_yes: {e}")
+            await self.bot.send_message(chat_id, "❌ An error occurred while processing your interest.")
+    
+    async def _handle_meet_no(self, chat_id):
+        """Handle when user doesn't want to meet the suggested person"""
+        try:
+            response_text = """👌 **No problem!**
+
+Let's find someone else for you to meet.
+
+Use /meet again to get another suggestion!"""
+
+            await self.bot.send_message(chat_id, response_text)
+            
+            logger.info(f"User {chat_id} declined to meet the suggested person")
+            
+        except Exception as e:
+            logger.error(f"Error in _handle_meet_no: {e}")
+            await self.bot.send_message(chat_id, "❌ An error occurred while processing your response.")
+    
+    async def _get_user_by_id(self, user_id):
+        """Get user by ID"""
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(f"{self.api_base_url}/users/{user_id}", timeout=5) as response:
+                    if response.status == 200:
+                        return await response.json()
+                    else:
+                        logger.error(f"Error getting user {user_id}: {response.status}")
+                        return None
+        except Exception as e:
+            logger.error(f"Error getting user by ID: {e}")
+            return None
+    
+    async def _get_user_current_event(self, chat_id):
+        """Get current user's event participation"""
+        try:
+            # Get user by dialog_id
+            user = await self._get_user_by_dialog_id(str(chat_id))
+            if not user:
+                return None
+            
+            user_id = user['id']
+            
+            # Get user's participants (event participations)
+            async with aiohttp.ClientSession() as session:
+                async with session.get(f"{self.api_base_url}/participants/?user_id={user_id}&per_page=10", timeout=5) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        participants = data.get('participants', [])
+                        
+                        # Find the most recent event participation
+                        if participants:
+                            # Sort by event_id (assuming higher ID = more recent)
+                            participants.sort(key=lambda x: x.get('event_id', 0), reverse=True)
+                            return participants[0]
+                        return None
+                    else:
+                        logger.error(f"Error getting user participants: {response.status}")
+                        return None
+        except Exception as e:
+            logger.error(f"Error getting user current event: {e}")
+            return None
+    
+    async def _get_event_points(self, event_id):
+        """Get event points/location data"""
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(f"{self.api_base_url}/events/{event_id}", timeout=5) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        return data.get('points', [])
+                    else:
+                        logger.error(f"Error getting event {event_id}: {response.status}")
+                        return []
+        except Exception as e:
+            logger.error(f"Error getting event points: {e}")
+            return []
+    
     async def _handle_callback_query(self, callback_query):
         """Handle inline button presses"""
         
@@ -334,10 +640,26 @@ This message should only come once."""
             
             try:
                 # First, ensure user exists in database
-                db_user = await self._create_or_update_user(user, chat_id)
+                # Extract user data from callback query
+                telegram_user = {
+                    'id': user.get('id'),
+                    'first_name': user.get('first_name', ''),
+                    'last_name': user.get('last_name', '')
+                }
+                logger.info(f"Event registration - User data: {telegram_user}, Chat ID: {chat_id}")
+                logger.info(f"Event registration - Raw user object: {user}")
+                
+                # Validate user data before creation
+                if not telegram_user.get('id'):
+                    logger.error(f"Invalid user data - missing ID: {telegram_user}")
+                    await self.bot.send_message(chat_id, "❌ Error: Invalid user data. Please try again.")
+                    return
+                
+                db_user = await self._create_or_update_user(telegram_user, chat_id)
                 
                 if not db_user:
-                    await self.bot.send_message(chat_id, "❌ Error: Could not create user account")
+                    logger.error(f"Failed to create/update user for chat_id: {chat_id}, user_data: {telegram_user}")
+                    await self.bot.send_message(chat_id, "❌ Error: Could not create user account. Please try again or contact support.")
                     return
                 
                 # Get event details from API
@@ -347,34 +669,41 @@ This message should only come once."""
                     await self.bot.send_message(chat_id, "❌ Error: event not found")
                     return
                 
-                # Add user as participant to the event
-                participant_result = await self._add_user_to_event(db_user['id'], event_id)
+                # Check if user is already registered for this event
+                existing_participation = await self._check_existing_participation(db_user['id'], event_id)
                 
-                if participant_result:
-                    event_name = event_data.get('name', 'Unnamed Event')
-                    event_time = event_data.get('event_time', '')
-                    event_type = event_data.get('type_name', '')
-                    
-                    # Format event info
-                    event_info = event_name
-                    if event_time:
-                        try:
-                            from datetime import datetime
-                            event_date = datetime.fromisoformat(event_time.replace('Z', '+00:00'))
-                            formatted_time = event_date.strftime('%Y-%m-%d %H:%M')
-                            event_info += f" ({formatted_time})"
-                        except:
-                            event_info += f" ({event_time})"
-                    
-                    if event_type:
-                        event_info += f" - {event_type}"
-                    
-                    response_text = f"✅ Successfully registered for event: {event_info}\n\n🎉 You are now a participant in this event!\n\n📝 Please enter your full name to complete your profile:"
-                    
-                    # Set state to indicate user is entering name
+                if existing_participation:
+                    response_text = f"✅ You are already registered for this event!\n\n📝 Please enter your full name to complete your profile:"
                     await self._set_user_state(chat_id, 'entering_name')
                 else:
-                    response_text = "❌ Error: Could not register for event. You may already be registered."
+                    # Add user as participant to the event
+                    participant_result = await self._add_user_to_event(db_user['id'], event_id)
+                    
+                    if participant_result:
+                        event_name = event_data.get('name', 'Unnamed Event')
+                        event_time = event_data.get('event_time', '')
+                        event_type = event_data.get('type_name', '')
+                        
+                        # Format event info
+                        event_info = event_name
+                        if event_time:
+                            try:
+                                from datetime import datetime
+                                event_date = datetime.fromisoformat(event_time.replace('Z', '+00:00'))
+                                formatted_time = event_date.strftime('%Y-%m-%d %H:%M')
+                                event_info += f" ({formatted_time})"
+                            except:
+                                event_info += f" ({event_time})"
+                        
+                        if event_type:
+                            event_info += f" - {event_type}"
+                        
+                        response_text = f"✅ Successfully registered for event: {event_info}\n\n🎉 You are now a participant in this event!\n\n📝 Please enter your full name to complete your profile:"
+                        
+                        # Set state to indicate user is entering name
+                        await self._set_user_state(chat_id, 'entering_name')
+                    else:
+                        response_text = "❌ Error: Could not register for event. Please try again or contact support."
                 
                 await self.bot.send_message(chat_id, response_text)
                 
@@ -390,6 +719,13 @@ This message should only come once."""
         # Handle finishing interests selection
         elif callback_data == 'finish_interests':
             await self._finish_interests_selection(chat_id)
+        
+        # Handle meet person responses
+        elif callback_data.startswith('meet_yes_'):
+            person_id = callback_data.split('_')[-1]
+            await self._handle_meet_yes(chat_id, person_id)
+        elif callback_data == 'meet_no':
+            await self._handle_meet_no(chat_id)
         
         # Answer callback query (remove "loading" from button)
         await self.bot.answer_callback_query(callback_query.get('id'))
@@ -419,7 +755,7 @@ This message should only come once."""
         else:
             # Regular text message
             response = f"You wrote: {text}\n\nUse /help for command list."
-            await self.bot.send_message(chat_id, response)
+        await self.bot.send_message(chat_id, response)
     
     async def _create_or_update_user(self, telegram_user, chat_id):
         """Create or update user in database"""
@@ -431,14 +767,32 @@ This message should only come once."""
                 logger.info(f"User already exists: {existing_user.get('login')}")
                 return existing_user
             
+            # Validate user data
+            user_id = telegram_user.get('id')
+            if not user_id:
+                logger.error(f"Invalid user data - missing ID: {telegram_user}")
+                return None
+            
+            # Check if user with this telegram ID already exists (different chat_id)
+            existing_telegram_user = await self._get_user_by_telegram_id(user_id)
+            if existing_telegram_user:
+                # Update the existing user's dialog_id to current chat_id
+                logger.info(f"User with telegram ID {user_id} exists, updating dialog_id to {chat_id}")
+                await self._update_user_dialog_id(existing_telegram_user['id'], str(chat_id))
+                return existing_telegram_user
+            
             # Create new user
             user_data = {
-                'login': f"tg_{telegram_user.get('id')}",
-                'password': f"telegram_user_{telegram_user.get('id')}",
+                'login': f"tg_{user_id}",
+                'password': f"telegram_user_{user_id}",
                 'name': f"{telegram_user.get('first_name', '')} {telegram_user.get('last_name', '')}".strip(),
                 'dialog_id': str(chat_id),
                 'status': 1  # Active status by default
             }
+            
+            # Ensure name is not empty
+            if not user_data['name']:
+                user_data['name'] = f"Telegram User {user_id}"
             
             async with aiohttp.ClientSession() as session:
                 async with session.post(f"{self.api_base_url}/users/", json=user_data, timeout=5) as response:
@@ -448,7 +802,8 @@ This message should only come once."""
                         return user_info.get('user')
                     else:
                         error_text = await response.text()
-                        logger.error(f"Error creating user: {error_text}")
+                        logger.error(f"Error creating user: Status {response.status}, Response: {error_text}")
+                        logger.error(f"User data sent: {user_data}")
                         return None
                 
         except Exception as e:
@@ -474,6 +829,45 @@ This message should only come once."""
         except Exception as e:
             logger.error(f"Error searching for user: {e}")
             return None
+    
+    async def _get_user_by_telegram_id(self, telegram_id):
+        """Get user by telegram ID (login pattern)"""
+        try:
+            # Get all users and search by login pattern
+            async with aiohttp.ClientSession() as session:
+                async with session.get(f"{self.api_base_url}/users/", timeout=5) as response:
+                    if response.status == 200:
+                        users_data = await response.json()
+                        users = users_data.get('users', [])
+                        
+                        for user in users:
+                            if user.get('login') == f"tg_{telegram_id}":
+                                return user
+            
+            return None
+            
+        except Exception as e:
+            logger.error(f"Error searching for user by telegram ID: {e}")
+            return None
+    
+    async def _update_user_dialog_id(self, user_id, dialog_id):
+        """Update user's dialog_id"""
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.put(
+                    f"{self.api_base_url}/users/{user_id}", 
+                    json={'dialog_id': dialog_id}, 
+                    timeout=5
+                ) as response:
+                    if response.status == 200:
+                        logger.info(f"Updated dialog_id for user {user_id} to {dialog_id}")
+                        return True
+                    else:
+                        logger.error(f"Error updating dialog_id: {response.status}")
+                        return False
+        except Exception as e:
+            logger.error(f"Error updating dialog_id: {e}")
+            return False
     
     async def _get_users_list(self, limit=5):
         """Get user list"""
@@ -553,6 +947,25 @@ This message should only come once."""
             logger.error(f"Error fetching participants: {e}")
             return []
     
+    async def _check_existing_participation(self, user_id, event_id):
+        """Check if user is already registered for event"""
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(
+                    f"{self.api_base_url}/participants/?user_id={user_id}&event_id={event_id}", 
+                    timeout=5
+                ) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        participants = data.get('participants', [])
+                        return len(participants) > 0
+                    else:
+                        logger.error(f"Error checking participation: {response.status}")
+                        return False
+        except Exception as e:
+            logger.error(f"Error checking participation: {e}")
+            return False
+    
     async def _add_user_to_event(self, user_id, event_id):
         """Add user as participant to event"""
         try:
@@ -600,6 +1013,17 @@ This message should only come once."""
             del self.user_states[str(chat_id)]
             logger.info(f"Cleared user state for chat_id {chat_id}")
     
+    async def _reset_user_flow(self, chat_id):
+        """Reset user flow and clear all states"""
+        await self._clear_user_state(chat_id)
+        # Clear any temporary data
+        chat_id_str = str(chat_id)
+        if chat_id_str in self.user_selected_interests:
+            del self.user_selected_interests[chat_id_str]
+        if chat_id_str in self.user_question_tracking:
+            del self.user_question_tracking[chat_id_str]
+        logger.info(f"Reset user flow for chat_id {chat_id}")
+    
     async def _handle_name_input(self, chat_id, name_text, user):
         """Handle name input from user"""
         try:
@@ -612,6 +1036,14 @@ This message should only come once."""
             
             if len(name) > 100:
                 await self.bot.send_message(chat_id, "❌ Name is too long. Please enter a shorter name (max 100 characters).")
+                return
+            
+            # Ensure user exists before updating name
+            existing_user = await self._get_user_by_dialog_id(str(chat_id))
+            if not existing_user:
+                # This should not happen if event registration worked properly
+                logger.error(f"User not found during name input for chat_id: {chat_id}. This indicates a problem with event registration.")
+                await self.bot.send_message(chat_id, "❌ Error: User account not found. Please register for an event first using /events command.")
                 return
             
             # Update user name in database
@@ -687,6 +1119,14 @@ This message should only come once."""
                 )
                 return
             
+            # Ensure user exists before updating LinkedIn
+            existing_user = await self._get_user_by_dialog_id(str(chat_id))
+            if not existing_user:
+                # This should not happen if event registration worked properly
+                logger.error(f"User not found during LinkedIn input for chat_id: {chat_id}. This indicates a problem with event registration.")
+                await self.bot.send_message(chat_id, "❌ Error: User account not found. Please register for an event first using /events command.")
+                return
+            
             # Update user LinkedIn URL in database
             success = await self._update_user_linkedin(chat_id, linkedin_url)
             
@@ -734,10 +1174,15 @@ This message should only come once."""
             user = await self._get_user_by_dialog_id(str(chat_id))
             
             if not user:
-                logger.error(f"User not found for chat_id: {chat_id}")
+                logger.error(f"User not found for chat_id: {chat_id} when updating LinkedIn")
+                # Try to create user as fallback
+                logger.info(f"Attempting to create user for chat_id: {chat_id}")
+                # We need the telegram user data, but we don't have it here
+                # This is a fallback - the user should have been created earlier
                 return False
             
             user_id = user['id']
+            logger.info(f"Updating LinkedIn for user {user_id} (chat_id: {chat_id})")
             
             # Update user LinkedIn URL via API
             update_data = {'linkedin_url': linkedin_url}
@@ -754,7 +1199,8 @@ This message should only come once."""
                         return True
                     else:
                         error_text = await response.text()
-                        logger.error(f"Error updating user LinkedIn: {error_text}")
+                        logger.error(f"Error updating user LinkedIn: Status {response.status}, Response: {error_text}")
+                        logger.error(f"Update data: {update_data}")
                         return False
                 
         except Exception as e:
