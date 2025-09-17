@@ -1,0 +1,56 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  NODE_ENV: production
+
+# Кэшируем зависимости, чтобы ускорить пайплайны
+cache:
+  paths:
+    - .cache/pip
+    - backoffice-client/.next/cache
+    - backoffice-client/node_modules
+
+# Билд Flask (Python)
+build_flask:
+  stage: build
+  image: python:3.11
+  script:
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+  artifacts:
+    paths:
+      - venv/
+      - __pycache__/
+
+# Билд Next.js (Node.js)
+build_next:
+  stage: build
+  image: node:18
+  before_script:
+    - cd backoffice-client
+  script:
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - backoffice-client/.next
+      - backoffice-client/node_modules
+
+
+# Пример деплоя (зависит от твоей инфраструктуры)
+deploy:
+  stage: deploy
+  image: docker:24
+  services:
+    - docker:24-dind
+  script:
+    - docker build -t registry.example.com/yourproject/flask-app:latest .
+    - docker build -t registry.example.com/yourproject/backoffice-client:latest ./backoffice-client
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
+    - docker push registry.example.com/yourproject/flask-app:latest
+    - docker push registry.example.com/yourproject/backoffice-client:latest
+  only:
+    - main
