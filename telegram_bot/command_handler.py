@@ -11,9 +11,9 @@ class CommandHandler:
         self.api_base_url = "http://localhost:5003/api"
         
     async def _handle_command(self, chat_id, command, user):
-        """Обрабатывает команды"""
+        """Handles commands"""
         command = command.lower().strip()
-        logger.info(f"Получена команда: '{command}' от chat_id: {chat_id}")
+        logger.info(f"Received command: '{command}' from chat_id: {chat_id}")
         
         if command == '/start':
             await self._handle_start(chat_id, user)
@@ -26,99 +26,99 @@ class CommandHandler:
         elif command == '/test':
             await self._handle_test(chat_id)
         else:
-            logger.warning(f"Неизвестная команда: '{command}'")
+            logger.warning(f"Unknown command: '{command}'")
             await self.bot.send_message(
                 chat_id, 
-                "Неизвестная команда. Используйте /help для списка доступных команд."
+                "Unknown command. Use /help for list of available commands."
             )
     
     async def _handle_start(self, chat_id, user):
-        """Обработка команды /start"""
-        logger.info(f"Обрабатываю команду /start для пользователя: {user}")
+        """Handle /start command"""
+        logger.info(f"Processing /start command for user: {user}")
         
-        # Создаем или обновляем пользователя в базе данных
+        # Create or update user in database
         db_user = await self._create_or_update_user(user, chat_id)
         
-        user_name = user.get('first_name', 'пользователь')
+        user_name = user.get('first_name', 'user')
         
         if db_user:
-            welcome_text = f"""👋 Привет, {user_name}!
+            welcome_text = f"""👋 Hello, {user_name}!
 
-✅ Вы успешно зарегистрированы в системе IT Connect!
+✅ You have been successfully registered in the IT Connect system!
 
-📋 Доступные команды:
-/events - Список мероприятий
-/help - Помощь
-/getUsers - Список пользователей
+📋 Available commands:
+/events - List of events
+/help - Help
+/getUsers - List of users
 
-Для начала работы используйте /events"""
+To get started, use /events"""
         else:
-            welcome_text = f"""👋 Привет, {user_name}!
+            welcome_text = f"""👋 Hello, {user_name}!
 
-⚠️ Произошла ошибка при регистрации, но вы можете продолжить использовать бота.
+⚠️ An error occurred during registration, but you can continue using the bot.
 
-📋 Доступные команды:
-/events - Список мероприятий
-/help - Помощь
-/getUsers - Список пользователей
+📋 Available commands:
+/events - List of events
+/help - Help
+/getUsers - List of users
 
-Для начала работы используйте /events"""
+To get started, use /events"""
         
         await self.bot.send_message(chat_id, welcome_text)
     
     async def _handle_help(self, chat_id):
-        """Обработка команды /help"""
-        logger.info(f"Обрабатываю команду /help для chat_id: {chat_id}")
+        """Handle /help command"""
+        logger.info(f"Processing /help command for chat_id: {chat_id}")
         
-        help_text = """📋 Доступные команды:
+        help_text = """📋 Available commands:
 
-/start - Начать работу с ботом
-/events - Показать список мероприятий
-/getUsers - Показать список пользователей
-/test - Тестовая команда
-/help - Показать эту справку
+/start - Start working with the bot
+/events - Show list of events
+/getUsers - Show list of users
+/test - Test command
+/help - Show this help
 
-Для получения списка мероприятий используйте /events"""
+To get the list of events, use /events"""
         
         try:
             await self.bot.send_message(chat_id, help_text)
-            logger.info(f"Справка отправлена для chat_id: {chat_id}")
+            logger.info(f"Help sent for chat_id: {chat_id}")
         except Exception as e:
-            logger.error(f"Ошибка отправки справки: {e}")
+            logger.error(f"Error sending help: {e}")
     
     async def _handle_test(self, chat_id):
-        """Обработка команды /test"""
-        logger.info(f"Обрабатываю команду /test для chat_id: {chat_id}")
+        """Handle /test command"""
+        logger.info(f"Processing /test command for chat_id: {chat_id}")
         
         try:
             from datetime import datetime
             current_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             
-            test_text = f"""🧪 Тестовая команда выполнена успешно!
+            test_text = f"""🧪 Test command completed successfully!
         
-✅ Бот работает корректно
-🕒 Время: {current_time}
+✅ Bot is working correctly
+🕒 Time: {current_time}
 🆔 Chat ID: {chat_id}
 
-Это сообщение должно приходить только один раз."""
+This message should only come once."""
             
             await self.bot.send_message(chat_id, test_text)
-            logger.info(f"Тестовое сообщение отправлено для chat_id: {chat_id}")
+            logger.info(f"Test message sent for chat_id: {chat_id}")
         except Exception as e:
-            logger.error(f"Ошибка отправки тестового сообщения: {e}")
+            logger.error(f"Error sending test message: {e}")
     
     async def _handle_events(self, chat_id, user):
-        """Обработка команды /events"""
+        """Handle /events command"""
         
-        # Список ближайших мероприятий
+        # List of upcoming events
         events = [
-            "Python Meetup - 15 января 2024",
-            "Web Development Workshop - 20 января 2024", 
-            "DevOps Conference - 25 января 2024",
-            "AI & Machine Learning - 30 января 2024"
+            "Python Meetup - January 15, 2024",
+            "Web Development Workshop - January 20, 2024", 
+            "DevOps Conference - January 25, 2024",
+            "AI & Machine Learning - January 30, 2024"
         ]
         
-        # Создаем кнопки для каждого мероприятия
+        # Create buttons for each event
         keyboard = []
         for i, event in enumerate(events):
             keyboard.append([InlineKeyboardButton(
@@ -128,7 +128,7 @@ class CommandHandler:
         
         reply_markup = InlineKeyboardMarkup(keyboard)
         
-        message_text = "📅 Вот ближайшие мероприятия:"
+        message_text = "📅 Here are the upcoming events:"
         
         await self.bot.send_message(
             chat_id, 
@@ -137,33 +137,33 @@ class CommandHandler:
         )
     
     async def _handle_get_users(self, chat_id):
-        """Обработка команды /getUsers"""
-        logger.info(f"Обрабатываю команду /getUsers для chat_id: {chat_id}")
+        """Handle /getUsers command"""
+        logger.info(f"Processing /getUsers command for chat_id: {chat_id}")
         
         try:
             users_data = await self._get_users_list(5)
             
             if not users_data:
-                await self.bot.send_message(chat_id, "❌ Ошибка получения списка пользователей")
+                await self.bot.send_message(chat_id, "❌ Error getting user list")
                 return
             
             users = users_data.get('users', [])
             total_users = users_data.get('total', 0)
             
             if not users:
-                await self.bot.send_message(chat_id, "📝 Список пользователей пуст")
+                await self.bot.send_message(chat_id, "📝 User list is empty")
                 return
             
-            # Формируем красивое сообщение со списком пользователей
-            message_lines = ["👥 Список пользователей (первые 5):"]
+            # Create beautiful message with user list
+            message_lines = ["👥 User list (first 5):"]
             message_lines.append("")
             
             for i, user in enumerate(users, 1):
-                user_name = user.get('name') or 'Без имени'
-                user_login = user.get('login', 'Без логина')
+                user_name = user.get('name') or 'No name'
+                user_login = user.get('login', 'No login')
                 user_id = user.get('id', 'N/A')
                 
-                # Проверяем, это пользователь из Telegram
+                # Check if this is a Telegram user
                 is_telegram_user = user_login.startswith('tg_')
                 telegram_icon = "📱" if is_telegram_user else "💻"
                 
@@ -171,92 +171,92 @@ class CommandHandler:
                 message_lines.append(f"   ID: {user_id} | Login: {user_login}")
                 message_lines.append("")
             
-            message_lines.append(f"📊 Всего пользователей в системе: {total_users}")
+            message_lines.append(f"📊 Total users in system: {total_users}")
             
             response_text = "\n".join(message_lines)
             await self.bot.send_message(chat_id, response_text)
             
         except Exception as e:
-            logger.error(f"Ошибка в _handle_get_users: {e}")
-            await self.bot.send_message(chat_id, "❌ Произошла ошибка при получении списка пользователей")
+            logger.error(f"Error in _handle_get_users: {e}")
+            await self.bot.send_message(chat_id, "❌ An error occurred while getting user list")
     
     async def _handle_callback_query(self, callback_query):
-        """Обработка нажатий на inline кнопки"""
+        """Handle inline button presses"""
         
         callback_data = callback_query.get('data', '')
         chat_id = callback_query.get('message', {}).get('chat', {}).get('id')
         user = callback_query.get('from', {})
         
         if not chat_id:
-            logger.warning("Не удалось получить chat_id из callback_query")
+            logger.warning("Could not get chat_id from callback_query")
             return
         
-        # Обработка регистрации на мероприятие
+        # Handle event registration
         if callback_data.startswith('register_event_'):
             event_index = int(callback_data.split('_')[-1])
             
-            # Список мероприятий (должен совпадать с тем, что в _handle_events)
+            # Event list (should match what's in _handle_events)
             events = [
-                "Python Meetup - 15 января 2024",
-                "Web Development Workshop - 20 января 2024", 
-                "DevOps Conference - 25 января 2024",
-                "AI & Machine Learning - 30 января 2024"
+                "Python Meetup - January 15, 2024",
+                "Web Development Workshop - January 20, 2024", 
+                "DevOps Conference - January 25, 2024",
+                "AI & Machine Learning - January 30, 2024"
             ]
             
             if 0 <= event_index < len(events):
                 event_name = events[event_index]
-                response_text = f"✅ Вы зарегистрировались на мероприятие {event_name}"
+                response_text = f"✅ You have registered for event {event_name}"
             else:
-                response_text = "❌ Ошибка: мероприятие не найдено"
+                response_text = "❌ Error: event not found"
             
             await self.bot.send_message(chat_id, response_text)
         
-        # Отвечаем на callback query (убираем "часики" с кнопки)
+        # Answer callback query (remove "loading" from button)
         await self.bot.answer_callback_query(callback_query.get('id'))
     
     async def _handle_text_message(self, chat_id, text, user):
-        """Обработка обычных текстовых сообщений"""
-        response = f"Вы написали: {text}\n\nИспользуйте /help для списка команд."
+        """Handle regular text messages"""
+        response = f"You wrote: {text}\n\nUse /help for command list."
         await self.bot.send_message(chat_id, response)
     
     async def _create_or_update_user(self, telegram_user, chat_id):
-        """Создает или обновляет пользователя в базе данных"""
+        """Create or update user in database"""
         try:
-            # Сначала проверяем, есть ли пользователь с таким dialog_id
+            # First check if user with this dialog_id exists
             existing_user = await self._get_user_by_dialog_id(str(chat_id))
             
             if existing_user:
-                logger.info(f"Пользователь уже существует: {existing_user.get('login')}")
+                logger.info(f"User already exists: {existing_user.get('login')}")
                 return existing_user
             
-            # Создаем нового пользователя
+            # Create new user
             user_data = {
                 'login': f"tg_{telegram_user.get('id')}",
                 'password': f"telegram_user_{telegram_user.get('id')}",
                 'name': f"{telegram_user.get('first_name', '')} {telegram_user.get('last_name', '')}".strip(),
                 'dialog_id': str(chat_id),
-                'status': 1  # Активный статус по умолчанию
+                'status': 1  # Active status by default
             }
             
             async with aiohttp.ClientSession() as session:
                 async with session.post(f"{self.api_base_url}/users/", json=user_data, timeout=5) as response:
                     if response.status == 201:
                         user_info = await response.json()
-                        logger.info(f"Пользователь создан: {user_info}")
+                        logger.info(f"User created: {user_info}")
                         return user_info.get('user')
                     else:
                         error_text = await response.text()
-                        logger.error(f"Ошибка создания пользователя: {error_text}")
+                        logger.error(f"Error creating user: {error_text}")
                         return None
                 
         except Exception as e:
-            logger.error(f"Ошибка при создании/обновлении пользователя: {e}")
+            logger.error(f"Error creating/updating user: {e}")
             return None
     
     async def _get_user_by_dialog_id(self, dialog_id):
-        """Получает пользователя по dialog_id"""
+        """Get user by dialog_id"""
         try:
-            # Получаем всех пользователей и ищем по dialog_id
+            # Get all users and search by dialog_id
             async with aiohttp.ClientSession() as session:
                 async with session.get(f"{self.api_base_url}/users/", timeout=5) as response:
                     if response.status == 200:
@@ -270,11 +270,11 @@ class CommandHandler:
             return None
             
         except Exception as e:
-            logger.error(f"Ошибка при поиске пользователя: {e}")
+            logger.error(f"Error searching for user: {e}")
             return None
     
     async def _get_users_list(self, limit=5):
-        """Получает список пользователей"""
+        """Get user list"""
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(f"{self.api_base_url}/users/?per_page={limit}", timeout=5) as response:
@@ -282,9 +282,9 @@ class CommandHandler:
                         return await response.json()
                     else:
                         error_text = await response.text()
-                        logger.error(f"Ошибка получения списка пользователей: {error_text}")
+                        logger.error(f"Error getting user list: {error_text}")
                         return None
                 
         except Exception as e:
-            logger.error(f"Ошибка при получении списка пользователей: {e}")
+            logger.error(f"Error getting user list: {e}")
             return None

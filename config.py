@@ -10,7 +10,7 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SWAGGER = {
         "title": "IT Connect API",
-        "uiversion": 3
+        "uiversion": 2
     }
 
     # Telegram Bot Configuration

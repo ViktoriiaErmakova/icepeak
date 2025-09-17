@@ -9,19 +9,19 @@ class TelegramBot:
     def __init__(self, token):
         self.token = token
         
-        # Настраиваем HTTP-клиент с увеличенным пулом соединений
+        # Configure HTTP client with increased connection pool
         request = HTTPXRequest(
-            connection_pool_size=10,  # Увеличиваем размер пула
-            pool_timeout=20.0,        # Увеличиваем таймаут
-            read_timeout=30.0,        # Таймаут чтения
-            write_timeout=30.0,       # Таймаут записи
-            connect_timeout=10.0      # Таймаут подключения
+            connection_pool_size=10,  # Increase pool size
+            pool_timeout=20.0,        # Increase timeout
+            read_timeout=30.0,        # Read timeout
+            write_timeout=30.0,       # Write timeout
+            connect_timeout=10.0      # Connection timeout
         )
         
         self.bot = Bot(token=token, request=request)
         
     async def send_message(self, chat_id, text, parse_mode='HTML', reply_markup=None):
-        """Отправляет сообщение пользователю"""
+        """Send message to user"""
         try:
             await self.bot.send_message(
                 chat_id=chat_id,
@@ -31,11 +31,11 @@ class TelegramBot:
             )
             return True
         except TelegramError as e:
-            logger.error(f"Ошибка отправки сообщения: {e}")
+            logger.error(f"Error sending message: {e}")
             return False
     
     async def answer_callback_query(self, callback_query_id, text=None):
-        """Отвечает на callback query (убирает "часики" с кнопки)"""
+        """Answer callback query (removes "loading" from button)"""
         try:
             await self.bot.answer_callback_query(
                 callback_query_id=callback_query_id,
@@ -43,5 +43,5 @@ class TelegramBot:
             )
             return True
         except TelegramError as e:
-            logger.error(f"Ошибка ответа на callback query: {e}")
+            logger.error(f"Error answering callback query: {e}")
             return False

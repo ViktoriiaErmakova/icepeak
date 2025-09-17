@@ -11,7 +11,7 @@ from participantSocial.routes import participant_social_bp
 from admin.routes import admin_bp
 from eventMaps.routes import event_map_bp
 from participantQuestion.routes import participant_question_bp
-from models import *  # чтобы swagger видел модели
+from models import *  # so swagger can see models
 import asyncio
 import logging
 import threading
@@ -29,63 +29,63 @@ class IntegratedTelegramBot:
         self.bot_handler = None
 
     async def setup(self):
-        """Настройка бота"""
+        """Bot setup"""
         if not Config.TELEGRAM_BOT_TOKEN:
-            logging.error("TELEGRAM_BOT_TOKEN не установлен!")
+            logging.error("TELEGRAM_BOT_TOKEN is not set!")
             return False
 
-        # Создаем Application
+        # Create Application
         self.application = Application.builder().token(Config.TELEGRAM_BOT_TOKEN).build()
 
-        # Создаем обработчик команд
+        # Create command handler
         telegram_bot = TelegramBot(Config.TELEGRAM_BOT_TOKEN)
         self.bot_handler = CommandHandler(telegram_bot)
 
-        # Добавляем обработчики команд
+        # Add command handlers
         self.application.add_handler(TGCommandHandler("start", self.handle_start))
         self.application.add_handler(TGCommandHandler("help", self.handle_help))
         self.application.add_handler(TGCommandHandler("events", self.handle_events))
         self.application.add_handler(TGCommandHandler("getusers", self.handle_get_users))
         self.application.add_handler(TGCommandHandler("test", self.handle_test))
 
-        # Обработчик callback queries (кнопки)
+        # Callback query handler (buttons)
         self.application.add_handler(CallbackQueryHandler(self.handle_callback))
 
-        # Обработчик всех остальных сообщений
+        # Handler for all other messages
         self.application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self.handle_message))
 
-        logging.info("Telegram бот настроен успешно")
+        logging.info("Telegram bot configured successfully")
         return True
 
     async def handle_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Обработка команды /start"""
+        """Handle /start command"""
         chat_id = update.effective_chat.id
         user = update.effective_user.to_dict()
         await self.bot_handler._handle_start(chat_id, user)
 
     async def handle_help(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Обработка команды /help"""
+        """Handle /help command"""
         chat_id = update.effective_chat.id
         await self.bot_handler._handle_help(chat_id)
 
     async def handle_events(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Обработка команды /events"""
+        """Handle /events command"""
         chat_id = update.effective_chat.id
         user = update.effective_user.to_dict()
         await self.bot_handler._handle_events(chat_id, user)
 
     async def handle_get_users(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Обработка команды /getUsers"""
+        """Handle /getUsers command"""
         chat_id = update.effective_chat.id
         await self.bot_handler._handle_get_users(chat_id)
 
     async def handle_test(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Обработка команды /test"""
+        """Handle /test command"""
         chat_id = update.effective_chat.id
         await self.bot_handler._handle_test(chat_id)
 
     async def handle_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Обработка callback queries (нажатия на кнопки)"""
+        """Handle callback queries (button presses)"""
         query = update.callback_query
         callback_data = {
             'data': query.data,
@@ -96,15 +96,15 @@ class IntegratedTelegramBot:
         await self.bot_handler._handle_callback_query(callback_data)
 
     async def handle_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Обработка обычных сообщений"""
+        """Handle regular messages"""
         chat_id = update.effective_chat.id
         text = update.message.text
         user = update.effective_user.to_dict()
         await self.bot_handler._handle_text_message(chat_id, text, user)
 
     async def start_polling(self):
-        """Запуск polling"""
-        logging.info("Запуск Telegram бота в режиме polling...")
+        """Start polling"""
+        logging.info("Starting Telegram bot in polling mode...")
 
         await self.application.initialize()
         await self.application.start()
@@ -118,29 +118,29 @@ class IntegratedTelegramBot:
             connect_timeout=5
         )
 
-        logging.info("🤖 Telegram бот запущен!")
+        logging.info("🤖 Telegram bot started!")
 
 def run_telegram_bot():
-    """Запуск бота в отдельном потоке"""
+    """Start bot in separate thread"""
     async def bot_main():
         bot = IntegratedTelegramBot()
         try:
             if await bot.setup():
                 await bot.start_polling()
-                # Держим бота живым
+                # Keep bot alive
                 try:
                     while True:
                         await asyncio.sleep(1)
                 except (KeyboardInterrupt, asyncio.CancelledError):
-                    logging.info("Остановка Telegram бота...")
+                    logging.info("Stopping Telegram bot...")
                     if bot.application:
                         await bot.application.updater.stop()
                         await bot.application.stop()
                         await bot.application.shutdown()
             else:
-                logging.error("Не удалось настроить Telegram бота")
+                logging.error("Failed to configure Telegram bot")
         except Exception as e:
-            logging.error(f"Ошибка в bot_main: {e}")
+            logging.error(f"Error in bot_main: {e}")
             if bot.application:
                 try:
                     await bot.application.updater.stop()
@@ -149,18 +149,18 @@ def run_telegram_bot():
                 except:
                     pass
 
-    # Запускаем в новом event loop
+    # Start in new event loop
     loop = None
     try:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         loop.run_until_complete(bot_main())
     except Exception as e:
-        logging.error(f"Ошибка в Telegram боте: {e}")
+        logging.error(f"Error in Telegram bot: {e}")
     finally:
         if loop and not loop.is_closed():
             try:
-                # Закрываем все pending tasks
+                # Close all pending tasks
                 pending = asyncio.all_tasks(loop)
                 for task in pending:
                     task.cancel()
@@ -168,7 +168,7 @@ def run_telegram_bot():
                     loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
                 loop.close()
             except Exception as e:
-                logging.error(f"Ошибка при закрытии loop: {e}")
+                logging.error(f"Error closing loop: {e}")
 
 def create_app():
     app = Flask(__name__)
@@ -198,7 +198,7 @@ def create_app():
 
 
 if __name__ == "__main__":
-    # Настраиваем логирование
+    # Configure logging
     logging.basicConfig(
         format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
         level=logging.INFO
@@ -206,23 +206,23 @@ if __name__ == "__main__":
 
     app = create_app()
 
-    # Запускаем Telegram бота только в основном процессе (избегаем дублирования при reloader)
+    # Start Telegram bot only in main process (avoid duplication with reloader)
     import os
     if os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
-        # Это основной процесс после перезапуска reloader
+        # This is the main process after reloader restart
         try:
             bot_thread = threading.Thread(target=run_telegram_bot, daemon=True)
             bot_thread.start()
-            logging.info("🤖 Telegram бот запущен в основном процессе")
+            logging.info("🤖 Telegram bot started in main process")
         except Exception as e:
-            logging.error(f"Ошибка запуска Telegram бота: {e}")
-            logging.info("Приложение продолжит работу без Telegram бота")
+            logging.error(f"Error starting Telegram bot: {e}")
+            logging.info("Application will continue without Telegram bot")
     else:
-        logging.info("🤖 Ожидание запуска в основном процессе...")
+        logging.info("🤖 Waiting for startup in main process...")
 
-    logging.info("🚀 Запуск Flask приложения с интегрированным Telegram ботом")
-    logging.info("📱 Telegram бот: polling режим")
+    logging.info("🚀 Starting Flask application with integrated Telegram bot")
+    logging.info("📱 Telegram bot: polling mode")
     logging.info("🌐 Flask API: http://localhost:5003")
 
-    # Запускаем Flask
+    # Start Flask
     app.run(debug=True, port=5003, use_reloader=True)
