@@ -12,6 +12,9 @@ cache:
     - backoffice-client/.next/cache
     - backoffice-client/node_modules
 
+# --------------------------
+# Билд Flask (Python)
+# --------------------------
 build_flask:
   stage: build
   image: python:3.11
@@ -23,6 +26,9 @@ build_flask:
       - venv/
       - __pycache__/
 
+# --------------------------
+# Билд Next.js (Node.js)
+# --------------------------
 build_next:
   stage: build
   image: node:18
@@ -35,6 +41,9 @@ build_next:
     paths:
       - backoffice-client/.next
 
+# --------------------------
+# Деплой Docker образов в GitLab Container Registry
+# --------------------------
 deploy:
   stage: deploy
   image: docker:24
@@ -44,9 +53,15 @@ deploy:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
   script:
-    - docker build -t registry.example.com/yourproject/flask-app:latest .
-    - docker push registry.example.com/yourproject/flask-app:latest
-    - docker build -t registry.example.com/yourproject/backoffice-client:latest ./backoffice-client
-    - docker push registry.example.com/yourproject/backoffice-client:latest
+    # Логинимся в GitLab Container Registry
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
+
+    # Flask образ
+    - docker build -t $CI_REGISTRY_IMAGE/flask-app:latest .
+    - docker push $CI_REGISTRY_IMAGE/flask-app:latest
+
+    # Next.js образ
+    - docker build -t $CI_REGISTRY_IMAGE/backoffice-client:latest ./backoffice-client
+    - docker push $CI_REGISTRY_IMAGE/backoffice-client:latest
   only:
     - main
