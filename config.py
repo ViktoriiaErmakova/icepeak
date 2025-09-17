@@ -22,6 +22,9 @@ class Config:
     # Allow form data in addition to JSON
     JSONIFY_PRETTYPRINT_REGULAR = True
     JSON_SORT_KEYS = False
-
+    
+    # OpenAI API Configuration
+    OPENAI_API_KEY = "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"
+    
     # Allow form data processing
     WTF_CSRF_ENABLED = False
