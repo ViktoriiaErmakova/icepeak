@@ -8,11 +8,14 @@ variables:
   NEXT_PORT: 3000
 
 # --------------------------
-# Билд Flask (лежит в корне)
+# Билд Flask (Python)
 # --------------------------
 build_flask:
   stage: build
-  image: python:3.11
+  image: debian:stable-slim
+  before_script:
+    - apt-get update -y
+    - apt-get install -y python3 python3-pip python3-venv
   script:
     - python3 -m venv venv
     - source venv/bin/activate
@@ -21,36 +24,50 @@ build_flask:
   artifacts:
     paths:
       - venv/
-      - __pycache__/
+      - requirements.txt
 
 # --------------------------
-# Билд Next.js
+# Билд Next.js (Node.js)
 # --------------------------
 build_next:
   stage: build
   image: node:18
   before_script:
-    - cd backoffice-client 
+    - cd backoffice-client
   script:
     - npm ci --include=dev
     - npm run build
   artifacts:
     paths:
       - backoffice-client/.next
+      - backoffice-client/node_modules
 
 # --------------------------
-# Запуск приложений на сервере
+# Деплой на сервер по SSH
 # --------------------------
 deploy:
   stage: deploy
+  image: debian:stable-slim
+  before_script:
+    - apt-get update -y
+    - apt-get install -y ssh rsync python3 python3-pip python3-venv nodejs npm
   script:
-    # --- Запуск Flask ---
-    - echo "[DEPLOY] Запускаю Flask..."
-    - bash run_flask.sh
+    - ssh -o StrictHostKeyChecking=no user@158.160.15.126 "
+        mkdir -p ~/project &&
+        cd ~/project &&
+        git pull origin main || git clone $CI_REPOSITORY_URL . &&
 
-    # --- Запуск Next.js ---
-    - echo "[DEPLOY] Запускаю Next.js..."
-    - cd backoffice-client
-    - nohup npx next start -H 0.0.0.0 -p $NEXT_PORT > ../next.log 2>&1 &
+        # Flask
+        python3 -m venv venv &&
+        source venv/bin/activate &&
+        pip install --upgrade pip &&
+        pip install -r requirements.txt &&
+        nohup python app.py --host=0.0.0.0 --port=$FLASK_PORT > flask.log 2>&1 &
+
+        # Next.js
+        cd backoffice-client &&
+        npm install &&
+        nohup npx next start -H 0.0.0.0 -p $NEXT_PORT > ../next.log 2>&1 &
+      "
   only:
     - main
