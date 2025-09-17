@@ -8,27 +8,26 @@ variables:
   NEXT_PORT: 3000
 
 # --------------------------
-# Билд Flask (Python)
+# Билд Flask
 # --------------------------
 build_flask:
   stage: build
-  image: python:3.11
   script:
+    - python3 -m venv venv
+    - source venv/bin/activate
     - pip install --upgrade pip
     - pip install -r requirements.txt
   artifacts:
     paths:
-      - requirements.txt
+      - venv/
 
 # --------------------------
-# Билд Next.js (Node.js)
+# Билд Next.js
 # --------------------------
 build_next:
   stage: build
-  image: node:18
-  before_script:
-    - cd backoffice-client
   script:
+    - cd backoffice-client
     - npm ci --include=dev
     - npm run build
   artifacts:
@@ -37,13 +36,16 @@ build_next:
       - backoffice-client/node_modules
 
 # --------------------------
-# Деплой на сервер по SSH
+# Деплой на том же сервере
 # --------------------------
 deploy:
   stage: deploy
   script:
-    - nohup bash run_flask.sh > flask.log 2>&1 &
+    # Flask
+    - bash run_flask.sh
+
+    # Next.js
     - cd backoffice-client
-    - nohup npm start > next.log 2>&1 &
+    - bash run_next.sh
   only:
     - main
