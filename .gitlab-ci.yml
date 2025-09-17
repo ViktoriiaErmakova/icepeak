@@ -12,7 +12,6 @@ build_flask:
   stage: build
   image: python:3.11
   script:
-    - cd flask-app
     - python3 -m venv venv
     - source venv/bin/activate
     - pip install --upgrade pip
