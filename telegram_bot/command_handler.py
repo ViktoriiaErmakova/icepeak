@@ -761,11 +761,26 @@ This message should only come once."""
             logger.error(f"Error updating user LinkedIn: {e}")
             return False
     
+    async def _get_user_data(self, chat_id):
+        """Get complete user data from database by chat_id"""
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(f"{self.api_base_url}/users/", timeout=5) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        for user in data.get('users', []):
+                            if user.get('dialog_id') == str(chat_id):
+                                return user
+                    return None
+        except Exception as e:
+            logger.error(f"Error getting user data: {e}")
+            return None
+
     async def _get_user_name(self, chat_id):
         """Get user name for display"""
         try:
-            user = await self._get_user_by_dialog_id(str(chat_id))
-            return user.get('name', 'Unknown') if user else 'Unknown'
+            user_data = await self._get_user_data(chat_id)
+            return user_data.get('name', 'Unknown') if user_data else 'Unknown'
         except Exception as e:
             logger.error(f"Error getting user name: {e}")
             return 'Unknown'
@@ -917,8 +932,8 @@ This message should only come once."""
     async def _get_user_linkedin(self, chat_id):
         """Get user LinkedIn for display"""
         try:
-            user = await self._get_user_by_dialog_id(str(chat_id))
-            return user.get('linkedin_url', 'Not provided') if user else 'Not provided'
+            user_data = await self._get_user_data(chat_id)
+            return user_data.get('linkedin_url', 'Not provided') if user_data else 'Not provided'
         except Exception as e:
             logger.error(f"Error getting user LinkedIn: {e}")
             return 'Not provided'
