@@ -4,9 +4,6 @@ stages:
 
 variables:
   NODE_ENV: production
-  DEPLOY_SERVER: "user@158.160.15.126"
-  DEPLOY_PATH: "/home/user/project"
-  SSH_KEY: "$SSH_PRIVATE_KEY"  # нужно добавить в GitLab CI/CD
 
 # --------------------------
 # Билд Flask
@@ -15,10 +12,14 @@ build_flask:
   stage: build
   image: python:3.11
   script:
+    - cd flask-app
+    - python3 -m venv venv
+    - source venv/bin/activate
     - pip install --upgrade pip
     - pip install -r requirements.txt
   artifacts:
     paths:
+      - venv/
       - __pycache__/
 
 # --------------------------
@@ -37,39 +38,22 @@ build_next:
       - backoffice-client/.next
 
 # --------------------------
-# Деплой на сервер без Docker
+# Запуск приложений на том же сервере
 # --------------------------
 deploy:
   stage: deploy
-  image: alpine:latest
+  image: python:3.11
   before_script:
-    # Настройка SSH
-    - apk add --no-cache openssh
-    - mkdir -p ~/.ssh
-    - echo "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
-    - chmod 600 ~/.ssh/id_rsa
-    - ssh-keyscan -H 158.160.15.126 >> ~/.ssh/known_hosts
+    # Устанавливаем Node.js для Next.js
+    - apk add --no-cache nodejs npm
   script:
-    # Создание директории на сервере
-    - ssh $DEPLOY_SERVER "mkdir -p $DEPLOY_PATH"
+    # --- Запуск Flask ---
+    - cd flask-app
+    - source venv/bin/activate
+    - nohup flask run --host=0.0.0.0 --port=5003 > flask.log 2>&1 &
 
-    # Копируем Flask и Next.js на сервер
-    - scp -r flask-app $DEPLOY_SERVER:$DEPLOY_PATH/
-    - scp -r backoffice-client $DEPLOY_SERVER:$DEPLOY_PATH/
-
-    # Установка зависимостей и запуск Flask и Next.js
-    - ssh $DEPLOY_SERVER "
-        cd $DEPLOY_PATH/flask-app &&
-        python3 -m venv venv &&
-        source venv/bin/activate &&
-        pip install --upgrade pip &&
-        pip install -r requirements.txt &&
-        nohup flask run --host=0.0.0.0 --port=5003 > flask.log 2>&1 &
-
-        cd $DEPLOY_PATH/backoffice-client &&
-        npm ci --include=dev &&
-        npm run build &&
-        nohup npm start > next.log 2>&1 &
-      "
+    # --- Запуск Next.js ---
+    - cd ../backoffice-client
+    - nohup npm start > next.log 2>&1 &
   only:
     - main
