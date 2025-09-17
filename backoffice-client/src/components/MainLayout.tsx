@@ -1,6 +1,8 @@
 'use client';
 import { ReactNode } from 'react';
 import { Layout, Avatar, Button, Dropdown, Space } from 'antd';
+import Image from 'next/image';
+import Link from 'next/link';
 import {
   UserOutlined,
   LogoutOutlined,
@@ -40,7 +42,15 @@ export default function MainLayout({ children }: MainLayoutProps) {
       >
         <div className="header-content">
           <div className="header-left">
-            <h2 style={{ margin: 0, color: 'white' }}>Create event</h2>
+            <Link href="/events" style={{ display: 'flex', alignItems: 'center' }}>
+              <Image
+                src="/icepeak logo.svg"
+                alt="Icepeak Logo"
+                width={120}
+                height={40}
+                style={{ filter: 'brightness(0) invert(1)', cursor: 'pointer' }} // Makes the logo white and clickable
+              />
+            </Link>
           </div>
           <div className="header-right">
             <Space size={16}>

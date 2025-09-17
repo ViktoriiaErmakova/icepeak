@@ -7,6 +7,7 @@ htmlcov/
 .tox/
 docs/_build/
 
+.cursor/
 backoffice-client/.next
 backoffice-client/node_modules
 backoffice-client/next-env.d.ts

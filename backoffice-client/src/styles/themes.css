@@ -282,3 +282,69 @@
   color: var(--sidebar-hover);
   border-color: var(--sidebar-hover);
 }
+
+/* Table styles for dark theme */
+[data-theme="dark"] .ant-table {
+  background-color: var(--card-bg) !important;
+  color: var(--content-text) !important;
+}
+
+[data-theme="dark"] .ant-table-thead > tr > th {
+  background-color: var(--card-bg) !important;
+  color: var(--content-text) !important;
+  border-bottom-color: var(--card-border) !important;
+}
+
+[data-theme="dark"] .ant-table-tbody > tr > td {
+  background-color: var(--card-bg) !important;
+  color: var(--content-text) !important;
+  border-bottom-color: var(--card-border) !important;
+}
+
+[data-theme="dark"] .ant-table-tbody > tr:hover > td {
+  background-color: var(--sidebar-selected) !important;
+}
+
+[data-theme="dark"] .ant-pagination {
+  color: var(--content-text) !important;
+}
+
+[data-theme="dark"] .ant-pagination .ant-pagination-item {
+  background-color: var(--card-bg) !important;
+  border-color: var(--card-border) !important;
+}
+
+[data-theme="dark"] .ant-pagination .ant-pagination-item a {
+  color: var(--content-text) !important;
+}
+
+[data-theme="dark"] .ant-pagination .ant-pagination-item-active {
+  background-color: var(--sidebar-hover) !important;
+  border-color: var(--sidebar-hover) !important;
+}
+
+[data-theme="dark"] .ant-pagination .ant-pagination-item-active a {
+  color: white !important;
+}
+
+/* Descriptions styles for dark theme */
+[data-theme="dark"] .ant-descriptions-item-label {
+  color: var(--content-text) !important;
+  opacity: 0.8;
+}
+
+[data-theme="dark"] .ant-descriptions-item-content {
+  color: var(--content-text) !important;
+}
+
+/* Tags styles for dark theme */
+[data-theme="dark"] .ant-tag {
+  background-color: var(--card-bg) !important;
+  border-color: var(--card-border) !important;
+  color: var(--content-text) !important;
+}
+
+/* Spin styles for dark theme */
+[data-theme="dark"] .ant-spin-dot-item {
+  background-color: var(--sidebar-hover) !important;
+}

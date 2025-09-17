@@ -1,6 +1,16 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --suppress-warnings: true;
+}
+
+/* Hide development warnings and notifications for demo */
+.ant-notification {
+  display: none !important;
+}
+
+.ant-message {
+  display: none !important;
 }
 
 @media (prefers-color-scheme: dark) {
