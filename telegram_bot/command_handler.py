@@ -494,7 +494,7 @@ This message should only come once."""
         """Get events list"""
         try:
             async with aiohttp.ClientSession() as session:
-                async with session.get(f"{self.api_base_url}/events/?per_page={limit}", timeout=5) as response:
+                async with session.get(f"{self.api_base_url}/events/?per_page={limit}&type_id=3", timeout=5) as response:
                     if response.status == 200:
                         return await response.json()
                     else:
