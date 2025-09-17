@@ -34,8 +34,7 @@ def get_events():
     per_page = request.args.get('per_page', 10, type=int)
     type_id = request.args.get('type_id', type=int)
     
-    query = Event.query
-    
+    query = Event.query.order_by(desc(Event.id))
     if type_id:
         query = query.filter(Event.type_id == type_id)
     
