@@ -12,9 +12,6 @@ cache:
     - backoffice-client/.next/cache
     - backoffice-client/node_modules
 
-# --------------------------
-# Билд Flask (Python)
-# --------------------------
 build_flask:
   stage: build
   image: python:3.11
@@ -26,9 +23,6 @@ build_flask:
       - venv/
       - __pycache__/
 
-# --------------------------
-# Билд Next.js (Node.js)
-# --------------------------
 build_next:
   stage: build
   image: node:18
@@ -41,9 +35,6 @@ build_next:
     paths:
       - backoffice-client/.next
 
-# --------------------------
-# Деплой Docker образов в GitLab Container Registry
-# --------------------------
 deploy:
   stage: deploy
   image: docker:24
@@ -55,15 +46,19 @@ deploy:
     DEPLOY_SERVER: "user@your_server_ip"
     DEPLOY_PATH: "/home/user/project"
   script:
+    # Логинимся в GitLab Registry
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
 
+    # Сборка и пуш Docker образов
     - docker build -t $CI_REGISTRY_IMAGE/flask-app:latest .
     - docker push $CI_REGISTRY_IMAGE/flask-app:latest
     - docker build -t $CI_REGISTRY_IMAGE/backoffice-client:latest ./backoffice-client
     - docker push $CI_REGISTRY_IMAGE/backoffice-client:latest
 
-    # Копируем готовый docker-compose.yml на сервер вместо heredoc
+    # Копируем docker-compose.yml на сервер
     - scp docker-compose.yml $DEPLOY_SERVER:$DEPLOY_PATH/docker-compose.yml
+
+    # Поднимаем контейнеры на сервере
     - ssh $DEPLOY_SERVER "
         cd $DEPLOY_PATH &&
         docker-compose pull &&
