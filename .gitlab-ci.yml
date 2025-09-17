@@ -1,42 +1,56 @@
 stages:
+  - build
   - deploy
 
 variables:
+  NODE_ENV: production
   FLASK_PORT: 5003
   NEXT_PORT: 3000
 
-deploy:
-  stage: deploy
-  tags:
-    - shell   # важно, чтобы раннер был зарегистрирован с shell executor
+# --------------------------
+# Билд Flask (лежит в корне)
+# --------------------------
+build_flask:
+  stage: build
+  image: python:3.11
   script:
-    # -----------------------------
-    # Flask (Python)
-    # -----------------------------
-    - echo "[DEPLOY] Устанавливаю зависимости Flask..."
     - python3 -m venv venv
     - source venv/bin/activate
     - pip install --upgrade pip
     - pip install -r requirements.txt
+  artifacts:
+    paths:
+      - venv/
+      - __pycache__/
 
-    # Убиваем старый процесс Flask (если он есть)
-    - pkill -f "flask run" || true
-
-    # Запускаем Flask (Swagger будет доступен на :5003/apidocs)
-    - echo "[DEPLOY] Запускаю Flask..."
-    - nohup flask run --host=0.0.0.0 --port=$FLASK_PORT > flask.log 2>&1 &
-
-    # -----------------------------
-    # Next.js (Node.js)
-    # -----------------------------
-    - echo "[DEPLOY] Устанавливаю зависимости Next.js..."
-    - cd backoffice-client
+# --------------------------
+# Билд Next.js
+# --------------------------
+build_next:
+  stage: build
+  image: node:18
+  before_script:
+    - cd backoffice-client 
+  script:
     - npm ci --include=dev
     - npm run build
+  artifacts:
+    paths:
+      - backoffice-client/.next
 
-    # Убиваем старый процесс Next.js (если он есть)
-    - pkill -f "next start" || true
+# --------------------------
+# Запуск приложений на сервере
+# --------------------------
+deploy:
+  stage: deploy
+  script:
+    # --- Запуск Flask ---
+    - echo "[DEPLOY] Запускаю Flask..."
+    - bash run_flask.sh
 
-    # Запускаем Next.js (будет доступен на :3000)
+    # --- Запуск Next.js ---
     - echo "[DEPLOY] Запускаю Next.js..."
-    - nohup npm start -- -p $NEXT_PORT > ../next.log 2>&1 &
+    - cd backoffice-client
+    - nohup npx next start -H 0.0.0.0 -p $NEXT_PORT > ../next.log 2>&1 &
+  only:
+    - main
