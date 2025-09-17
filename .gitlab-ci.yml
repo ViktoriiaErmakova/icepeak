@@ -12,18 +12,12 @@ variables:
 # --------------------------
 build_flask:
   stage: build
-  image: debian:stable-slim
-  before_script:
-    - apt-get update -y
-    - apt-get install -y python3 python3-pip python3-venv
+  image: python:3.11
   script:
-    - python3 -m venv venv
-    - source venv/bin/activate
     - pip install --upgrade pip
     - pip install -r requirements.txt
   artifacts:
     paths:
-      - venv/
       - requirements.txt
 
 # --------------------------
