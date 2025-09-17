@@ -6,7 +6,7 @@ variables:
   NODE_ENV: production
 
 # --------------------------
-# Билд Flask
+# Билд Flask (лежит в корне)
 # --------------------------
 build_flask:
   stage: build
@@ -37,22 +37,18 @@ build_next:
       - backoffice-client/.next
 
 # --------------------------
-# Запуск приложений на том же сервере
+# Запуск приложений на сервере
 # --------------------------
 deploy:
   stage: deploy
   image: python:3.11
-  before_script:
-    # Устанавливаем Node.js для Next.js
-    - apk add --no-cache nodejs npm
   script:
     # --- Запуск Flask ---
-    - cd flask-app
     - source venv/bin/activate
     - nohup flask run --host=0.0.0.0 --port=5003 > flask.log 2>&1 &
 
     # --- Запуск Next.js ---
-    - cd ../backoffice-client
+    - cd backoffice-client
     - nohup npm start > next.log 2>&1 &
   only:
     - main
