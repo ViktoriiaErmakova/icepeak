@@ -6,3 +6,7 @@ dist/
 htmlcov/
 .tox/
 docs/_build/
+
+backoffice-client/.next
+backoffice-client/node_modules
+backoffice-client/next-env.d.ts
