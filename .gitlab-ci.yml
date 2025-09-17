@@ -6,14 +6,16 @@ variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   NODE_ENV: production
 
-# Кэшируем зависимости, чтобы ускорить пайплайны
+# Кэшируем зависимости
 cache:
   paths:
     - .cache/pip
     - backoffice-client/.next/cache
     - backoffice-client/node_modules
 
+# --------------------------
 # Билд Flask (Python)
+# --------------------------
 build_flask:
   stage: build
   image: python:3.11
@@ -25,24 +27,24 @@ build_flask:
       - venv/
       - __pycache__/
 
+# --------------------------
 # Билд Next.js (Node.js)
+# --------------------------
 build_next:
   stage: build
   image: node:18
   before_script:
     - cd backoffice-client
   script:
-    # Устанавливаем все зависимости, включая devDependencies
-    - npm ci --include=dev
-    # Билдим проект
+    - npm ci --include=dev      # devDependencies нужны для TypeScript
     - npm run build
   artifacts:
     paths:
       - backoffice-client/.next
-      - backoffice-client/node_modules
 
-
-
+# --------------------------
+# Деплой Docker образов
+# --------------------------
 deploy:
   stage: deploy
   image: docker:24
@@ -52,11 +54,16 @@ deploy:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
   script:
+    # Проверяем, что Dockerfile для Flask есть
+    - ls -l Dockerfile
+    # Строим и пушим Flask образ
     - docker build -t registry.example.com/yourproject/flask-app:latest .
-    - docker build -t registry.example.com/yourproject/backoffice-client:latest ./backoffice-client
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
     - docker push registry.example.com/yourproject/flask-app:latest
+
+    # Проверяем Dockerfile для Next.js
+    - ls -l backoffice-client/Dockerfile
+    # Строим и пушим Next.js образ
+    - docker build -t registry.example.com/yourproject/backoffice-client:latest ./backoffice-client
     - docker push registry.example.com/yourproject/backoffice-client:latest
   only:
     - main
-
