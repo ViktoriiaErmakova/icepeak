@@ -1,0 +1,27 @@
+version: '3.9'
+
+networks:
+  backend-network:
+    driver: bridge
+
+services:
+  flask-app:
+    image: $CI_REGISTRY_IMAGE/flask-app:latest
+    container_name: flask-app
+    restart: always
+    networks:
+      - backend-network
+    environment:
+      - FLASK_ENV=production
+
+  backoffice-client:
+    image: $CI_REGISTRY_IMAGE/backoffice-client:latest
+    container_name: backoffice-client
+    restart: always
+    networks:
+      - backend-network
+    environment:
+      - NODE_ENV=production
+      - API_URL=http://flask-app:5000
+    depends_on:
+      - flask-app
