@@ -45,7 +45,7 @@ def create_event_map():
     return jsonify({"id": mi.id}), 201
 
 
-@event_map_bp.route("//<int:id>", methods=["GET"])
+@event_map_bp.route("/<int:id>", methods=["GET"])
 def get_event_map(id):
     """
     Get event map of interests
@@ -70,7 +70,7 @@ def get_event_map(id):
     })
 
 
-@event_map_bp.route("//<int:id>", methods=["PUT"])
+@event_map_bp.route("/<int:id>", methods=["PUT"])
 def update_event_map(id):
     """
     Update event map of interests
@@ -106,7 +106,7 @@ def update_event_map(id):
     return jsonify({"message": "Updated"})
 
 
-@event_map_bp.route("//<int:id>", methods=["DELETE"])
+@event_map_bp.route("/<int:id>", methods=["DELETE"])
 def delete_event_map(id):
     """
     Delete event map of interests

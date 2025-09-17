@@ -47,7 +47,7 @@ def create_participant_question():
     return jsonify({"id": pq.id}), 201
 
 
-@participant_question_bp.route("//<int:id>", methods=["GET"])
+@participant_question_bp.route("/<int:id>", methods=["GET"])
 def get_participant_question(id):
     """
     Get participant question by ID
@@ -72,7 +72,7 @@ def get_participant_question(id):
     })
 
 
-@participant_question_bp.route("//<int:id>", methods=["PUT"])
+@participant_question_bp.route("/<int:id>", methods=["PUT"])
 def update_participant_question(id):
     """
     Update participant question
@@ -109,7 +109,7 @@ def update_participant_question(id):
     return jsonify({"message": "Updated"})
 
 
-@participant_question_bp.route("//<int:id>", methods=["DELETE"])
+@participant_question_bp.route("/<int:id>", methods=["DELETE"])
 def delete_participant_question(id):
     """
     Delete participant question

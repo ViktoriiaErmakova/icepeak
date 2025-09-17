@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 class CommandHandler:
     def __init__(self, bot: TelegramBot):
         self.bot = bot
-        self.api_base_url = "http://localhost:5001/api"
+        self.api_base_url = "http://localhost:5003/api"
         
     async def _handle_command(self, chat_id, command, user):
         """Обрабатывает команды"""
@@ -23,6 +23,8 @@ class CommandHandler:
             await self._handle_events(chat_id, user)
         elif command == '/getusers':
             await self._handle_get_users(chat_id)
+        elif command == '/test':
+            await self._handle_test(chat_id)
         else:
             logger.warning(f"Неизвестная команда: '{command}'")
             await self.bot.send_message(
@@ -73,6 +75,7 @@ class CommandHandler:
 /start - Начать работу с ботом
 /events - Показать список мероприятий
 /getUsers - Показать список пользователей
+/test - Тестовая команда
 /help - Показать эту справку
 
 Для получения списка мероприятий используйте /events"""
@@ -82,6 +85,27 @@ class CommandHandler:
             logger.info(f"Справка отправлена для chat_id: {chat_id}")
         except Exception as e:
             logger.error(f"Ошибка отправки справки: {e}")
+    
+    async def _handle_test(self, chat_id):
+        """Обработка команды /test"""
+        logger.info(f"Обрабатываю команду /test для chat_id: {chat_id}")
+        
+        try:
+            from datetime import datetime
+            current_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            
+            test_text = f"""🧪 Тестовая команда выполнена успешно!
+        
+✅ Бот работает корректно
+🕒 Время: {current_time}
+🆔 Chat ID: {chat_id}
+
+Это сообщение должно приходить только один раз."""
+            
+            await self.bot.send_message(chat_id, test_text)
+            logger.info(f"Тестовое сообщение отправлено для chat_id: {chat_id}")
+        except Exception as e:
+            logger.error(f"Ошибка отправки тестового сообщения: {e}")
     
     async def _handle_events(self, chat_id, user):
         """Обработка команды /events"""

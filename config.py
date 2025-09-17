@@ -1,7 +1,6 @@
 import os
-from dotenv import load_dotenv
-
-load_dotenv()
+# from dotenv import load_dotenv
+# load_dotenv()  # Отключаем загрузку .env, так как переменные захардкожены
 
 class Config:
     SQLALCHEMY_DATABASE_URI = os.getenv(

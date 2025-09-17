@@ -9,6 +9,8 @@ from topic.routes import topic_bp
 from participant.routes import participant_bp
 from participantSocial.routes import participant_social_bp
 from admin.routes import admin_bp
+from eventMaps.routes import event_map_bp
+from participantQuestion.routes import participant_question_bp
 from models import *  # чтобы swagger видел модели
 import asyncio
 import logging
@@ -39,11 +41,12 @@ class IntegratedTelegramBot:
         telegram_bot = TelegramBot(Config.TELEGRAM_BOT_TOKEN)
         self.bot_handler = CommandHandler(telegram_bot)
 
-        # Добавляем обработчики
+        # Добавляем обработчики команд
         self.application.add_handler(TGCommandHandler("start", self.handle_start))
         self.application.add_handler(TGCommandHandler("help", self.handle_help))
         self.application.add_handler(TGCommandHandler("events", self.handle_events))
         self.application.add_handler(TGCommandHandler("getusers", self.handle_get_users))
+        self.application.add_handler(TGCommandHandler("test", self.handle_test))
 
         # Обработчик callback queries (кнопки)
         self.application.add_handler(CallbackQueryHandler(self.handle_callback))
@@ -75,6 +78,11 @@ class IntegratedTelegramBot:
         """Обработка команды /getUsers"""
         chat_id = update.effective_chat.id
         await self.bot_handler._handle_get_users(chat_id)
+
+    async def handle_test(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Обработка команды /test"""
+        chat_id = update.effective_chat.id
+        await self.bot_handler._handle_test(chat_id)
 
     async def handle_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Обработка callback queries (нажатия на кнопки)"""
@@ -116,32 +124,51 @@ def run_telegram_bot():
     """Запуск бота в отдельном потоке"""
     async def bot_main():
         bot = IntegratedTelegramBot()
-        if await bot.setup():
-            await bot.start_polling()
-            # Держим бота живым
-            try:
-                while True:
-                    await asyncio.sleep(1)
-            except KeyboardInterrupt:
-                logging.info("Остановка Telegram бота...")
-                await bot.application.updater.stop()
-                await bot.application.stop()
-                await bot.application.shutdown()
-        else:
-            logging.error("Не удалось настроить Telegram бота")
+        try:
+            if await bot.setup():
+                await bot.start_polling()
+                # Держим бота живым
+                try:
+                    while True:
+                        await asyncio.sleep(1)
+                except (KeyboardInterrupt, asyncio.CancelledError):
+                    logging.info("Остановка Telegram бота...")
+                    if bot.application:
+                        await bot.application.updater.stop()
+                        await bot.application.stop()
+                        await bot.application.shutdown()
+            else:
+                logging.error("Не удалось настроить Telegram бота")
+        except Exception as e:
+            logging.error(f"Ошибка в bot_main: {e}")
+            if bot.application:
+                try:
+                    await bot.application.updater.stop()
+                    await bot.application.stop()
+                    await bot.application.shutdown()
+                except:
+                    pass
 
     # Запускаем в новом event loop
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
+    loop = None
     try:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
         loop.run_until_complete(bot_main())
     except Exception as e:
         logging.error(f"Ошибка в Telegram боте: {e}")
     finally:
-        loop.close()
-from eventMaps.routes import event_map_bp
-from participantQuestion.routes import participant_question_bp
-from models import *  # so swagger can see models
+        if loop and not loop.is_closed():
+            try:
+                # Закрываем все pending tasks
+                pending = asyncio.all_tasks(loop)
+                for task in pending:
+                    task.cancel()
+                if pending:
+                    loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+                loop.close()
+            except Exception as e:
+                logging.error(f"Ошибка при закрытии loop: {e}")
 
 def create_app():
     app = Flask(__name__)
@@ -179,13 +206,23 @@ if __name__ == "__main__":
 
     app = create_app()
 
-    # Запускаем Telegram бота в отдельном потоке
-    bot_thread = threading.Thread(target=run_telegram_bot, daemon=True)
-    bot_thread.start()
+    # Запускаем Telegram бота только в основном процессе (избегаем дублирования при reloader)
+    import os
+    if os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
+        # Это основной процесс после перезапуска reloader
+        try:
+            bot_thread = threading.Thread(target=run_telegram_bot, daemon=True)
+            bot_thread.start()
+            logging.info("🤖 Telegram бот запущен в основном процессе")
+        except Exception as e:
+            logging.error(f"Ошибка запуска Telegram бота: {e}")
+            logging.info("Приложение продолжит работу без Telegram бота")
+    else:
+        logging.info("🤖 Ожидание запуска в основном процессе...")
 
     logging.info("🚀 Запуск Flask приложения с интегрированным Telegram ботом")
     logging.info("📱 Telegram бот: polling режим")
-    logging.info("🌐 Flask API: http://localhost:5001")
+    logging.info("🌐 Flask API: http://localhost:5003")
 
     # Запускаем Flask
-    app.run(debug=True, port=5003)
+    app.run(debug=True, port=5003, use_reloader=True)
