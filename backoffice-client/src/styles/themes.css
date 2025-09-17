@@ -234,3 +234,51 @@
   border-color: var(--sidebar-hover);
   color: white;
 }
+
+/* Dashboard specific dark theme fixes */
+[data-theme="dark"] .ant-card {
+  background-color: var(--card-bg) !important;
+  border-color: var(--card-border) !important;
+}
+
+[data-theme="dark"] .ant-card .ant-card-head {
+  background-color: var(--card-bg) !important;
+  border-bottom-color: var(--card-border) !important;
+}
+
+[data-theme="dark"] .ant-statistic {
+  color: var(--content-text) !important;
+}
+
+[data-theme="dark"] .ant-statistic .ant-statistic-title {
+  color: var(--content-text) !important;
+  opacity: 0.7;
+}
+
+[data-theme="dark"] .ant-statistic .ant-statistic-content {
+  color: var(--content-text) !important;
+}
+
+[data-theme="dark"] .ant-statistic .ant-statistic-content-value {
+  color: var(--content-text) !important;
+}
+
+[data-theme="dark"] .ant-progress .ant-progress-text {
+  color: var(--content-text) !important;
+}
+
+/* Chart container dark theme */
+[data-theme="dark"] .ant-card .ant-card-body canvas {
+  background-color: transparent !important;
+}
+
+/* Button styles for dark theme */
+[data-theme="dark"] .ant-btn {
+  color: var(--content-text);
+  border-color: var(--card-border);
+}
+
+[data-theme="dark"] .ant-btn:not(.ant-btn-primary):hover {
+  color: var(--sidebar-hover);
+  border-color: var(--sidebar-hover);
+}

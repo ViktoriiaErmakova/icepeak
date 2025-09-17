@@ -4,6 +4,7 @@ import MainLayout from '@/components/MainLayout';
 import { Card, Row, Col, Statistic, Button, Progress } from 'antd';
 import { CalendarOutlined, TeamOutlined } from '@ant-design/icons';
 import { Line } from '@ant-design/charts';
+import { useTheme } from '@/contexts/ThemeContext';
 
 const mockChartData = [
   { month: '1月', value: 800 },
@@ -31,15 +32,31 @@ const recentEvents = [
 ];
 
 export default function Dashboard() {
+  const { theme } = useTheme();
+
   const chartConfig = {
     data: mockChartData,
     xField: 'month',
     yField: 'value',
     smooth: true,
-    color: '#1890ff',
+    color: theme === 'dark' ? '#69b7ff' : '#1890ff',
     point: {
       size: 4,
       shape: 'circle',
+    },
+    xAxis: {
+      label: {
+        style: {
+          fill: theme === 'dark' ? '#ffffff' : '#000000',
+        },
+      },
+    },
+    yAxis: {
+      label: {
+        style: {
+          fill: theme === 'dark' ? '#ffffff' : '#000000',
+        },
+      },
     },
   };
 
@@ -55,7 +72,13 @@ export default function Dashboard() {
                   <h2 style={{ margin: 0, color: '#52c41a' }}>
                     🟢 Java Meetup 2025
                   </h2>
-                  <p style={{ margin: 0, color: '#666' }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      color: 'var(--content-text)',
+                      opacity: 0.7,
+                    }}
+                  >
                     17 Sep 16:00 - 20:00
                   </p>
                 </div>
@@ -146,9 +169,22 @@ export default function Dashboard() {
                         {index + 1}
                       </div>
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: '500' }}>{event.name}</div>
+                        <div
+                          style={{
+                            fontWeight: '500',
+                            color: 'var(--content-text)',
+                          }}
+                        >
+                          {event.name}
+                        </div>
                       </div>
-                      <div style={{ color: '#666', fontSize: '14px' }}>
+                      <div
+                        style={{
+                          color: 'var(--content-text)',
+                          opacity: 0.7,
+                          fontSize: '14px',
+                        }}
+                      >
                         {event.participants}
                       </div>
                     </div>
