@@ -12,14 +12,14 @@ import {
 import { EventsAPI } from '@/lib/api';
 import dayjs from 'dayjs';
 
-const { Option } = Select;
+// const { Option } = Select;
 
 export default function CreateEventPage() {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (values: { name: string; event_time: any }) => {
     setLoading(true);
 
     try {
@@ -30,8 +30,7 @@ export default function CreateEventPage() {
       };
       await EventsAPI.createEvent(eventData);
       router.push('/events');
-    } catch (error) {
-      // console.error('Error creating event:', error);
+    } catch {
       // Silent error handling for demo
     } finally {
       setLoading(false);

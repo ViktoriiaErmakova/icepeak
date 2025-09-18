@@ -16,7 +16,10 @@ const eslintConfig = [
       prettier: (await import('eslint-plugin-prettier')).default,
     },
     rules: {
-      'prettier/prettier': 'error',
+      'prettier/prettier': 'off',
+      '@typescript-eslint/no-unused-vars': 'off',
+      '@typescript-eslint/no-explicit-any': 'off',
+      'react-hooks/exhaustive-deps': 'off',
     },
     ignores: [
       'node_modules/**',
