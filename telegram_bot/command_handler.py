@@ -86,7 +86,7 @@ class CommandHandler:
 /events - List of events
 /meet - Meet a random person from the community
 /help - Help
-/getUsers - List of users
+
 
 To get started, use /events"""
         else:
@@ -98,7 +98,7 @@ To get started, use /events"""
 /events - List of events
 /meet - Meet a random person from the community
 /help - Help
-/getUsers - List of users
+
 
 To get started, use /events"""
         
@@ -112,10 +112,7 @@ To get started, use /events"""
 
 /start - Start working with the bot
 /events - Show list of events
-/getUsers - Show list of users
 /meet - Meet a random person from the community
-/test - Test command
-/test_users - Show all users by events with complete data
 /help - Show this help
 
 To get the list of events, use /events"""
@@ -1560,7 +1557,8 @@ Use /meet again to get another suggestion!"""
                     f"• Personality insights: Generated for each topic\n"
                     f"• Participant profile: Created with comprehensive data\n\n"
                     f"🎯 **You are now fully registered for the event!**\n\n"
-                    f"Thank you for sharing your thoughts. This information will help us connect you with like-minded people at the event."
+                    f"Thank you for sharing your thoughts. This information will help us connect you with like-minded people at the event.\n"
+                    f"To start meet call /meet"
                 )
             else:
                 await self.bot.send_message(chat_id, "❌ Error saving personality insights. Please try again or contact support.")
