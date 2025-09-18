@@ -20,9 +20,10 @@ import {
   EyeOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { Line, Column } from '@ant-design/charts';
+import { Column } from '@ant-design/charts';
 import { useTheme } from '@/contexts/ThemeContext';
 import { EventsAPI, ParticipantsAPI, Event, Participant } from '@/lib/api';
+// import { TooltipItem } from '@antv/g2';
 
 interface EventWithParticipants extends Event {
   participantsCount: number;
@@ -63,8 +64,8 @@ export default function Dashboard() {
       }));
 
       setEventsWithParticipants(eventsWithCounts);
-    } catch (error) {
-      // console.error('Error fetching dashboard data:', error);
+    } catch {
+      // Silent error handling for demo
     } finally {
       setLoading(false);
     }
@@ -161,14 +162,17 @@ export default function Dashboard() {
     },
     tooltip: {
       fields: ['eventName', 'participants'],
-      formatter: (datum: any) => {
+      formatter: (datum: { eventName: string; participants: number }) => {
         return {
           name: 'Participants',
           value: datum.participants,
         };
       },
-      title: (title: string, datum: any) =>
-        datum?.fullName || datum?.eventName || 'Event',
+      title: (datum: {
+        fullName?: string;
+        eventName: string;
+        participants: number;
+      }) => datum?.fullName || datum?.eventName || 'Event',
     },
   };
 
@@ -358,10 +362,7 @@ export default function Dashboard() {
                               <span style={{ fontSize: '14px' }}>
                                 {event.name}
                               </span>
-                              <Tag
-                                color={getEventTypeColor(event.type_id)}
-                                size="small"
-                              >
+                              <Tag color={getEventTypeColor(event.type_id)}>
                                 {getEventTypeLabel(event.type_id)}
                               </Tag>
                             </Space>

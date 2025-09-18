@@ -3,23 +3,23 @@ import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import MainLayout from '@/components/MainLayout';
-import { 
-  Card, 
-  Button, 
-  Tag, 
-  Space, 
-  Descriptions, 
+import {
+  Card,
+  Button,
+  Tag,
+  Space,
+  Descriptions,
   Spin,
   Row,
   Col,
   Statistic,
   Divider,
   Modal,
-  Table
+  Table,
 } from 'antd';
-import { 
-  ArrowLeftOutlined, 
-  CalendarOutlined, 
+import {
+  ArrowLeftOutlined,
+  CalendarOutlined,
   UserOutlined,
   EnvironmentOutlined,
   InfoCircleOutlined,
@@ -28,7 +28,7 @@ import {
   EditOutlined,
   DeleteOutlined,
   PlayCircleOutlined,
-  StopOutlined
+  StopOutlined,
 } from '@ant-design/icons';
 import { EventsAPI, ParticipantsAPI, Event, Participant } from '@/lib/api';
 
@@ -43,11 +43,11 @@ export default function EventDetailPage() {
 
   const fetchEventDetails = async () => {
     setLoading(true);
-    
+
     try {
       const data = await EventsAPI.getEventById(eventId);
       setEvent(data);
-    } catch (error) {
+    } catch (_error) {
       // console.error('Error fetching event details:', error);
       setEvent(null);
     } finally {
@@ -57,7 +57,7 @@ export default function EventDetailPage() {
 
   const fetchParticipants = async () => {
     setParticipantsLoading(true);
-    
+
     try {
       const data = await ParticipantsAPI.getParticipantsByEventId(eventId);
       setParticipants(data);
@@ -113,7 +113,9 @@ export default function EventDetailPage() {
       cancelText: 'Cancel',
       onOk: async () => {
         try {
-          const response = await EventsAPI.updateEvent(event.id, { type_id: 2 }); // Set to Finished
+          const response = await EventsAPI.updateEvent(event.id, {
+            type_id: 2,
+          }); // Set to Finished
           fetchEventDetails(); // Refresh event data
         } catch (error) {
           // console.error('Error finishing event:', error);
@@ -123,7 +125,10 @@ export default function EventDetailPage() {
     });
   };
 
-  const getEventTypeLabel = (typeId: number | null | undefined, typeName?: string): string => {
+  const getEventTypeLabel = (
+    typeId: number | null | undefined,
+    typeName?: string
+  ): string => {
     // Используем type_name из API если есть, иначе маппим по ID
     if (typeName) {
       switch (typeName) {
@@ -137,7 +142,7 @@ export default function EventDetailPage() {
           return typeName;
       }
     }
-    
+
     // Fallback по ID
     switch (typeId) {
       case 1:
@@ -154,7 +159,10 @@ export default function EventDetailPage() {
     }
   };
 
-  const getEventTypeColor = (typeId: number | null | undefined, typeName?: string): string => {
+  const getEventTypeColor = (
+    typeId: number | null | undefined,
+    typeName?: string
+  ): string => {
     // Используем type_name из API если есть
     if (typeName) {
       switch (typeName) {
@@ -168,7 +176,7 @@ export default function EventDetailPage() {
           return 'default';
       }
     }
-    
+
     // Fallback по ID
     switch (typeId) {
       case 1:
@@ -226,12 +234,14 @@ export default function EventDetailPage() {
     return (
       <ProtectedRoute>
         <MainLayout>
-          <div style={{ 
-            display: 'flex', 
-            justifyContent: 'center', 
-            alignItems: 'center', 
-            minHeight: '400px' 
-          }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              minHeight: '400px',
+            }}
+          >
             <Spin size="large" />
           </div>
         </MainLayout>
@@ -246,7 +256,9 @@ export default function EventDetailPage() {
           <div style={{ padding: '24px' }}>
             <Card>
               <div style={{ textAlign: 'center', padding: '40px' }}>
-                <InfoCircleOutlined style={{ fontSize: '48px', color: '#faad14' }} />
+                <InfoCircleOutlined
+                  style={{ fontSize: '48px', color: '#faad14' }}
+                />
                 <h2 style={{ marginTop: '16px' }}>Event not found</h2>
                 <Button type="primary" onClick={() => router.push('/events')}>
                   Back to Events
@@ -264,8 +276,8 @@ export default function EventDetailPage() {
       <MainLayout>
         <div style={{ padding: '24px' }}>
           <div style={{ marginBottom: '24px' }}>
-            <Button 
-              icon={<ArrowLeftOutlined />} 
+            <Button
+              icon={<ArrowLeftOutlined />}
               onClick={() => router.push('/events')}
               style={{ marginBottom: '16px' }}
             >
@@ -278,30 +290,50 @@ export default function EventDetailPage() {
             <Col span={16}>
               <Card
                 title={
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                    }}
+                  >
                     <CalendarOutlined />
                     <span>{event.name}</span>
-                    <Tag color={getEventTypeColor(event.type_id, event.type_name)}>
+                    <Tag
+                      color={getEventTypeColor(event.type_id, event.type_name)}
+                    >
                       {getEventTypeLabel(event.type_id, event.type_name)}
                     </Tag>
                   </div>
                 }
               >
                 <Descriptions column={1} size="middle">
-                  <Descriptions.Item 
-                    label={<><CalendarOutlined /> Date</>}
+                  <Descriptions.Item
+                    label={
+                      <>
+                        <CalendarOutlined /> Date
+                      </>
+                    }
                   >
                     {formatDate(event.event_time)}
                   </Descriptions.Item>
-                  
-                  <Descriptions.Item 
-                    label={<><EnvironmentOutlined /> Location</>}
+
+                  <Descriptions.Item
+                    label={
+                      <>
+                        <EnvironmentOutlined /> Location
+                      </>
+                    }
                   >
                     {event.location || 'Not specified'}
                   </Descriptions.Item>
-                  
-                  <Descriptions.Item 
-                    label={<><InfoCircleOutlined /> Description</>}
+
+                  <Descriptions.Item
+                    label={
+                      <>
+                        <InfoCircleOutlined /> Description
+                      </>
+                    }
                   >
                     <div style={{ whiteSpace: 'pre-wrap' }}>
                       {event.description || 'No description available'}
@@ -313,8 +345,6 @@ export default function EventDetailPage() {
                       {event.organizer}
                     </Descriptions.Item>
                   )}
-
-
                 </Descriptions>
 
                 {event.tags && event.tags.length > 0 && (
@@ -338,14 +368,18 @@ export default function EventDetailPage() {
             {/* Statistics */}
             <Col span={8}>
               <Card title="Event Statistics">
-                <Space direction="vertical" style={{ width: '100%' }} size="large">
+                <Space
+                  direction="vertical"
+                  style={{ width: '100%' }}
+                  size="large"
+                >
                   <Statistic
                     title="Current Participants"
                     value={participants.length}
                     prefix={<UserOutlined />}
                     valueStyle={{ color: '#1890ff' }}
                   />
-                  
+
                   {event.max_participants && (
                     <Statistic
                       title="Max Participants"
@@ -359,42 +393,45 @@ export default function EventDetailPage() {
                       <div style={{ marginBottom: '8px' }}>
                         <strong>Capacity:</strong>
                       </div>
-                      <div style={{ 
-                        width: '100%', 
-                        height: '20px', 
-                        backgroundColor: '#f0f0f0', 
-                        borderRadius: '10px',
-                        overflow: 'hidden'
-                      }}>
-                        <div style={{
-                          height: '100%',
-                          width: `${Math.min((participants.length / event.max_participants) * 100, 100)}%`,
-                          backgroundColor: '#1890ff',
-                          transition: 'width 0.3s ease'
-                        }} />
+                      <div
+                        style={{
+                          width: '100%',
+                          height: '20px',
+                          backgroundColor: '#f0f0f0',
+                          borderRadius: '10px',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <div
+                          style={{
+                            height: '100%',
+                            width: `${Math.min((participants.length / event.max_participants) * 100, 100)}%`,
+                            backgroundColor: '#1890ff',
+                            transition: 'width 0.3s ease',
+                          }}
+                        />
                       </div>
-                      <div style={{ 
-                        marginTop: '4px', 
-                        fontSize: '12px', 
-                        color: '#666' 
-                      }}>
-                        {participants.length} / {event.max_participants} participants
+                      <div
+                        style={{
+                          marginTop: '4px',
+                          fontSize: '12px',
+                          color: '#666',
+                        }}
+                      >
+                        {participants.length} / {event.max_participants}{' '}
+                        participants
                       </div>
                     </div>
                   )}
                 </Space>
               </Card>
 
-              <Card 
-                title="Actions" 
-                style={{ marginTop: '16px' }}
-                size="small"
-              >
+              <Card title="Actions" style={{ marginTop: '16px' }} size="small">
                 <Space direction="vertical" style={{ width: '100%' }}>
                   {/* Start Event button - only for New Events */}
                   {event.type_id === 1 && (
-                    <Button 
-                      type="primary" 
+                    <Button
+                      type="primary"
                       icon={<PlayCircleOutlined />}
                       block
                       onClick={handleStartEvent}
@@ -405,8 +442,8 @@ export default function EventDetailPage() {
 
                   {/* Edit Event button - for New Events and Active Events */}
                   {(event.type_id === 1 || event.type_id === 3) && (
-                    <Button 
-                      type="primary" 
+                    <Button
+                      type="primary"
                       icon={<EditOutlined />}
                       block
                       onClick={() => router.push(`/events/${event.id}/edit`)}
@@ -417,7 +454,7 @@ export default function EventDetailPage() {
 
                   {/* Finish Event button - only for Active Events */}
                   {event.type_id === 3 && (
-                    <Button 
+                    <Button
                       icon={<StopOutlined />}
                       block
                       onClick={handleFinishEvent}
@@ -426,20 +463,24 @@ export default function EventDetailPage() {
                     </Button>
                   )}
 
-                  <Button 
+                  <Button
                     icon={<UserOutlined />}
                     block
                     onClick={() => {
-                      const participantsSection = document.querySelector('[data-participants-table]');
+                      const participantsSection = document.querySelector(
+                        '[data-participants-table]'
+                      );
                       if (participantsSection) {
-                        participantsSection.scrollIntoView({ behavior: 'smooth' });
+                        participantsSection.scrollIntoView({
+                          behavior: 'smooth',
+                        });
                       }
                     }}
                   >
                     View Participants ({participants.length})
                   </Button>
 
-                  <Button 
+                  <Button
                     icon={<ReloadOutlined />}
                     block
                     onClick={fetchEventDetails}
@@ -448,7 +489,7 @@ export default function EventDetailPage() {
                     Refresh Data
                   </Button>
 
-                  <Button 
+                  <Button
                     icon={<DeleteOutlined />}
                     danger
                     block
@@ -464,7 +505,7 @@ export default function EventDetailPage() {
           {/* Participants Table */}
           <Row style={{ marginTop: '24px' }} data-participants-table>
             <Col span={24}>
-              <Card 
+              <Card
                 title={`Event Participants (${participants.length})`}
                 loading={participantsLoading}
               >
@@ -506,7 +547,7 @@ export default function EventDetailPage() {
                     },
                   ]}
                   locale={{
-                    emptyText: 'No participants found for this event'
+                    emptyText: 'No participants found for this event',
                   }}
                 />
               </Card>

@@ -63,7 +63,7 @@ export default function EventsPage() {
     fetchEvents();
   }, []);
 
-  const handleTableChange = (paginationConfig: any) => {
+  const handleTableChange = (paginationConfig: { current: number; pageSize: number }) => {
     const { current, pageSize } = paginationConfig;
     setPagination((prev) => ({ ...prev, current, pageSize }));
     fetchEvents(current, pageSize, activeOnly);

@@ -42,7 +42,10 @@ export default function MainLayout({ children }: MainLayoutProps) {
       >
         <div className="header-content">
           <div className="header-left">
-            <Link href="/events" style={{ display: 'flex', alignItems: 'center' }}>
+            <Link
+              href="/events"
+              style={{ display: 'flex', alignItems: 'center' }}
+            >
               <Image
                 src="/icepeak logo.svg"
                 alt="Icepeak Logo"

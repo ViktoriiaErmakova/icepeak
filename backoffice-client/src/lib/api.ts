@@ -59,30 +59,29 @@ export interface UpdateEventResponse {
 
 export class EventsAPI {
   static async getEvents(
-    page: number = 1, 
-    perPage: number = 10, 
+    page: number = 1,
+    perPage: number = 10,
     typeId?: number
   ): Promise<EventsResponse> {
-    const params: any = {
+      const params: Record<string, any> = {
       page,
-      per_page: perPage
+      per_page: perPage,
     };
-    
+
     if (typeId !== undefined) {
       params.type_id = typeId;
     }
-    
-    const queryString = new URLSearchParams(params).toString();
-    // console.log(`🚀 Making request to /api/events/?${queryString}`);
-    
+
+      // console.log(`🚀 Making request to /api/events/?${params}`);
+
     const res = await apiClient.get('/api/events/', { params });
     // console.log('✅ Response received:', res.data);
-    
+
     return {
       events: res.data.events || [],
       total: res.data.total || 0,
       pages: res.data.pages || 0,
-      current_page: res.data.current_page || page
+      current_page: res.data.current_page || page,
     };
   }
 
@@ -117,8 +116,12 @@ export class ParticipantsAPI {
     return res.data.participants || res.data;
   }
 
-  static async getParticipantsByEventId(eventId: string | number): Promise<Participant[]> {
+  static async getParticipantsByEventId(
+    eventId: string | number
+  ): Promise<Participant[]> {
     const allParticipants = await this.getParticipants();
-    return allParticipants.filter(participant => participant.event_id === Number(eventId));
+    return allParticipants.filter(
+      (participant) => participant.event_id === Number(eventId)
+    );
   }
 }

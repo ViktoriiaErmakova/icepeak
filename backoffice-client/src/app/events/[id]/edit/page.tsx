@@ -47,7 +47,7 @@ export default function EditEventPage() {
     }
   };
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (values: { name: string; event_time: any }) => {
     if (!event) return;
 
     setLoading(true);

@@ -37,12 +37,12 @@ export default function RootLayout({
   if (typeof window !== 'undefined') {
     const originalWarn = console.warn;
     const originalError = console.error;
-    
+
     console.warn = (...args) => {
       if (args[0]?.includes?.('antd') || args[0]?.includes?.('React')) return;
       originalWarn(...args);
     };
-    
+
     console.error = (...args) => {
       if (args[0]?.includes?.('antd') || args[0]?.includes?.('React')) return;
       originalError(...args);
